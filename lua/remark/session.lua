@@ -20,8 +20,8 @@ function M.current()
   return current
 end
 
--- Starts a session if there isn't one;
--- second return is true when a new one was started.
+-- starts a session if there isn't one
+-- second return is true when a new one was started
 function M.ensure()
   if current then
     return current, false
