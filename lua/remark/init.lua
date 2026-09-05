@@ -13,4 +13,12 @@ function M.comment(opts)
   require("remark.ui").comment(opts or {})
 end
 
+function M.done()
+  local comments = require("remark.session").all()
+  if #comments == 0 then
+    return require("remark.ui").notify("no remarks yet", vim.log.levels.WARN)
+  end
+  require("remark.exporters.text").export(comments)
+end
+
 return M

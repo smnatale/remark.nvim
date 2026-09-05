@@ -1,6 +1,9 @@
 local M = {}
 
-M.defaults = {}
+M.defaults = {
+  -- where the exported review opens: "vsplit", "split", "tab" or "current"
+  open = "vsplit",
+}
 
 M.options = vim.deepcopy(M.defaults)
 

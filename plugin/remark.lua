@@ -27,3 +27,7 @@ command("RemarkComment", function(args)
   end
   require("remark").comment({ line1 = line1, line2 = line2 })
 end, { range = true, bang = true })
+
+command("RemarkDone", function()
+  require("remark").done()
+end)
