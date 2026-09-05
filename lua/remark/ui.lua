@@ -8,8 +8,14 @@ local function notify(msg, level)
 end
 M.notify = notify
 
-function M.comment(line1, line2)
-  local loc, err = locations.capture(vim.api.nvim_get_current_buf(), line1, line2)
+function M.comment(opts)
+  local bufnr = vim.api.nvim_get_current_buf()
+  local loc, err
+  if opts.file then
+    loc, err = locations.capture(bufnr)
+  else
+    loc, err = locations.capture(bufnr, opts.line1, opts.line2)
+  end
   if not loc then
     return notify("can't comment here, " .. err, vim.log.levels.WARN)
   end

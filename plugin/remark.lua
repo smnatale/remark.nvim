@@ -16,11 +16,14 @@ command("RemarkStart", function()
 end)
 
 command("RemarkComment", function(args)
+  if args.bang then
+    return require("remark").comment({ file = true })
+  end
   local line1, line2 = args.line1, args.line2
   -- <cmd> mappings in visual mode don't pass a range, so read the selection directly
   if args.range == 0 and vim.fn.mode():match("^[vV\22]") then
     line1, line2 = vim.fn.line("v"), vim.fn.line(".")
     vim.api.nvim_feedkeys(vim.keycode("<Esc>"), "nx", false)
   end
-  require("remark").comment(line1, line2)
-end, { range = true })
+  require("remark").comment({ line1 = line1, line2 = line2 })
+end, { range = true, bang = true })

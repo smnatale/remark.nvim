@@ -17,6 +17,9 @@ function M.capture(bufnr, line1, line2)
   if not path then
     return nil, "buffer has no name"
   end
+  if not line1 then
+    return { path = path, bufnr = bufnr }
+  end
   if line1 > line2 then
     line1, line2 = line2, line1
   end
