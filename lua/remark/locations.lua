@@ -1,5 +1,7 @@
 local M = {}
 
+M.ns = vim.api.nvim_create_namespace("remark")
+
 function M.path(bufnr)
   local name = vim.api.nvim_buf_get_name(bufnr)
   if name == "" then
@@ -35,5 +37,74 @@ function M.label(comment)
   end
   return string.format("%s:%d-%d", comment.path, comment.start_line, comment.end_line)
 end
+
+local function loaded(bufnr)
+  return bufnr ~= nil and vim.api.nvim_buf_is_loaded(bufnr)
+end
+
+function M.attach(comment, bufnr)
+  if not comment.start_line or not loaded(bufnr) then
+    return
+  end
+  if comment.end_line > vim.api.nvim_buf_line_count(bufnr) then
+    return
+  end
+  comment.bufnr = bufnr
+  -- range ends at col 0 of the next row w/ left gravity, so lines added right below don't join it
+  comment.mark = vim.api.nvim_buf_set_extmark(bufnr, M.ns, comment.start_line - 1, 0, {
+    end_row = comment.end_line,
+    end_col = 0,
+    end_right_gravity = false,
+    strict = false,
+    invalidate = true,
+  })
+end
+
+function M.detach(comment)
+  if comment.mark and loaded(comment.bufnr) then
+    vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.mark)
+  end
+  comment.bufnr, comment.mark = nil, nil
+end
+
+-- pulls current line numbers from the extmark, keeps the last known ones if it's gone
+function M.refresh(comment)
+  if not (comment.mark and loaded(comment.bufnr)) then
+    return
+  end
+  local pos =
+    vim.api.nvim_buf_get_extmark_by_id(comment.bufnr, M.ns, comment.mark, { details = true })
+  if not pos[1] or pos[3].invalid then
+    return
+  end
+  comment.start_line = pos[1] + 1
+  comment.end_line = math.max(pos[3].end_row, comment.start_line)
+end
+
+local group = vim.api.nvim_create_augroup("remark", { clear = true })
+
+vim.api.nvim_create_autocmd("BufUnload", {
+  group = group,
+  callback = function(args)
+    for _, c in ipairs(require("remark.session").all()) do
+      if c.bufnr == args.buf then
+        M.refresh(c)
+        c.bufnr, c.mark = nil, nil
+      end
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd("BufReadPost", {
+  group = group,
+  callback = function(args)
+    local path = M.path(args.buf)
+    for _, c in ipairs(require("remark.session").all()) do
+      if c.path == path and not c.mark then
+        M.attach(c, args.buf)
+      end
+    end
+  end,
+})
 
 return M

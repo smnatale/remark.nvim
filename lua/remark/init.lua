@@ -14,7 +14,7 @@ function M.comment(opts)
 end
 
 function M.done()
-  local comments = require("remark.session").all()
+  local comments = require("remark.ui").comments()
   if #comments == 0 then
     return require("remark.ui").notify("no remarks yet", vim.log.levels.WARN)
   end

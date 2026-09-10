@@ -29,12 +29,15 @@ function M.comment(opts)
       notify("started a new review")
     end
     loc.text = text
-    session.add(loc)
+    locations.attach(session.add(loc), bufnr)
   end)
 end
 
 function M.start()
   local function start()
+    for _, c in ipairs(session.all()) do
+      locations.detach(c)
+    end
     session.start()
     notify("started a new review")
   end
@@ -50,6 +53,14 @@ function M.start()
       start()
     end
   end)
+end
+
+function M.comments()
+  local comments = session.all()
+  for _, c in ipairs(comments) do
+    locations.refresh(c)
+  end
+  return comments
 end
 
 return M
