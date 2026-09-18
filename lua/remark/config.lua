@@ -3,6 +3,8 @@ local M = {}
 M.defaults = {
   -- where the exported review opens: "vsplit", "split", "tab" or "current"
   open = "vsplit",
+  signs = true,
+  sign_text = "▎",
 }
 
 M.options = vim.deepcopy(M.defaults)

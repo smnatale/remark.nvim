@@ -50,14 +50,18 @@ function M.attach(comment, bufnr)
     return
   end
   comment.bufnr = bufnr
-  -- range ends at col 0 of the next row w/ left gravity, so lines added right below don't join it
-  comment.mark = vim.api.nvim_buf_set_extmark(bufnr, M.ns, comment.start_line - 1, 0, {
-    end_row = comment.end_line,
+  local opts = {
+    end_row = comment.end_line - 1,
     end_col = 0,
-    end_right_gravity = false,
-    strict = false,
+    end_right_gravity = true,
     invalidate = true,
-  })
+  }
+  local cfg = require("remark.config").options
+  if cfg.signs then
+    opts.sign_text = cfg.sign_text
+    opts.sign_hl_group = "RemarkSign"
+  end
+  comment.mark = vim.api.nvim_buf_set_extmark(bufnr, M.ns, comment.start_line - 1, 0, opts)
 end
 
 function M.detach(comment)
@@ -78,7 +82,7 @@ function M.refresh(comment)
     return
   end
   comment.start_line = pos[1] + 1
-  comment.end_line = math.max(pos[3].end_row, comment.start_line)
+  comment.end_line = pos[3].end_row + 1
 end
 
 local group = vim.api.nvim_create_augroup("remark", { clear = true })

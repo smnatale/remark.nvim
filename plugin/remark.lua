@@ -3,6 +3,8 @@ if vim.g.loaded_remark then
 end
 vim.g.loaded_remark = true
 
+vim.api.nvim_set_hl(0, "RemarkSign", { link = "DiagnosticInfo", default = true })
+
 local function command(name, fn, opts)
   vim.api.nvim_create_user_command(
     name,
