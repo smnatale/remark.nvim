@@ -13,6 +13,18 @@ function M.comment(opts)
   require("remark.ui").comment(opts or {})
 end
 
+function M.list()
+  require("remark.ui").list()
+end
+
+function M.edit()
+  require("remark.ui").edit()
+end
+
+function M.delete()
+  require("remark.ui").delete()
+end
+
 function M.done()
   local comments = require("remark.ui").comments()
   if #comments == 0 then

@@ -30,6 +30,18 @@ command("RemarkComment", function(args)
   require("remark").comment({ line1 = line1, line2 = line2 })
 end, { range = true, bang = true })
 
+command("RemarkComments", function()
+  require("remark").list()
+end)
+
+command("RemarkEdit", function()
+  require("remark").edit()
+end)
+
+command("RemarkDelete", function()
+  require("remark").delete()
+end)
+
 command("RemarkDone", function()
   require("remark").done()
 end)

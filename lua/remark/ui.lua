@@ -63,4 +63,55 @@ function M.comments()
   return comments
 end
 
+local function format_item(c)
+  return locations.label(c) .. "  " .. vim.split(c.text, "\n", { plain = true })[1]
+end
+
+local function pick(prompt, cb)
+  local comments = M.comments()
+  if #comments == 0 then
+    return notify("no remarks yet", vim.log.levels.WARN)
+  end
+  vim.ui.select(comments, { prompt = prompt, format_item = format_item }, function(c)
+    if c then
+      cb(c)
+    end
+  end)
+end
+
+function M.jump(c)
+  if c.bufnr and vim.api.nvim_buf_is_valid(c.bufnr) then
+    vim.api.nvim_set_current_buf(c.bufnr)
+  else
+    vim.cmd.edit(vim.fn.fnameescape(c.path))
+  end
+  if c.start_line then
+    local line = math.min(c.start_line, vim.api.nvim_buf_line_count(0))
+    vim.api.nvim_win_set_cursor(0, { line, 0 })
+  end
+end
+
+function M.list()
+  pick("Remarks", M.jump)
+end
+
+function M.edit()
+  pick("Edit remark", function(c)
+    local prompt = "Remark (" .. locations.label(c) .. "): "
+    vim.ui.input({ prompt = prompt, default = c.text }, function(text)
+      if text and vim.trim(text) ~= "" then
+        session.update(c.id, text)
+      end
+    end)
+  end)
+end
+
+function M.delete()
+  pick("Delete remark", function(c)
+    locations.detach(c)
+    session.remove(c.id)
+    notify("deleted remark on " .. locations.label(c))
+  end)
+end
+
 return M
