@@ -25,12 +25,34 @@ function M.delete()
   require("remark.ui").delete()
 end
 
-function M.done()
-  local comments = require("remark.ui").comments()
-  if #comments == 0 then
-    return require("remark.ui").notify("no remarks yet", vim.log.levels.WARN)
+function M.export(name)
+  local ui = require("remark.ui")
+  local exporters = require("remark.exporters")
+  name = name or "text"
+  local exporter = exporters.get(name)
+  if not exporter then
+    local available = table.concat(exporters.names(), ", ")
+    return ui.notify(
+      string.format("unknown exporter '%s', available: %s", name, available),
+      vim.log.levels.ERROR
+    )
   end
-  require("remark.exporters.text").export(comments)
+  local review = ui.review()
+  if #review.comments == 0 then
+    return ui.notify("no remarks yet", vim.log.levels.WARN)
+  end
+  local ok, err = pcall(exporter, review)
+  if not ok then
+    ui.notify(string.format("%s export failed: %s", name, err), vim.log.levels.ERROR)
+  end
+end
+
+function M.done()
+  M.export("text")
+end
+
+function M.register_exporter(name, fn)
+  require("remark.exporters").register(name, fn)
 end
 
 return M

@@ -45,3 +45,12 @@ end)
 command("RemarkDone", function()
   require("remark").done()
 end)
+
+command("RemarkExport", function(args)
+  require("remark").export(args.fargs[1])
+end, {
+  nargs = "?",
+  complete = function()
+    return require("remark.exporters").names()
+  end,
+})

@@ -63,6 +63,23 @@ function M.comments()
   return comments
 end
 
+-- plain copy of the session for exporters, w/o bufnr/mark internals
+function M.review()
+  local s = session.current()
+  local comments = {}
+  for _, c in ipairs(M.comments()) do
+    table.insert(comments, {
+      id = c.id,
+      path = c.path,
+      start_line = c.start_line,
+      end_line = c.end_line,
+      text = c.text,
+      created_at = c.created_at,
+    })
+  end
+  return { id = s and s.id, created_at = s and s.created_at, comments = comments }
+end
+
 local function format_item(c)
   return locations.label(c) .. "  " .. vim.split(c.text, "\n", { plain = true })[1]
 end

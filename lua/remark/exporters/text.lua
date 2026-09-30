@@ -63,14 +63,14 @@ local function open_window(bufnr)
   vim.api.nvim_win_set_buf(0, bufnr)
 end
 
-function M.export(comments)
+function M.export(review)
   if not (buf and vim.api.nvim_buf_is_valid(buf)) then
     buf = vim.api.nvim_create_buf(false, true)
     vim.bo[buf].bufhidden = "wipe"
     vim.bo[buf].filetype = "markdown"
     vim.api.nvim_buf_set_name(buf, "remark://review")
   end
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.format(comments))
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.format(review.comments))
   vim.bo[buf].modified = false
   open_window(buf)
   return buf
