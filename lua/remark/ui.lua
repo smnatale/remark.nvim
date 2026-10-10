@@ -74,6 +74,7 @@ function M.review()
       start_line = c.start_line,
       end_line = c.end_line,
       text = c.text,
+      code = locations.read_lines(c),
       created_at = c.created_at,
     })
   end

@@ -16,7 +16,23 @@ local function sorted(comments)
   return list
 end
 
-function M.format(comments)
+local function snippet(c)
+  local fence = "```"
+  -- make sure the fence is longer than any backtick run in the code
+  while vim.iter(c.code):any(function(l)
+    return l:find(fence, 1, true) ~= nil
+  end) do
+    fence = fence .. "`"
+  end
+  local lang = vim.filetype.match({ filename = c.path }) or ""
+  local lines = { "", fence .. lang }
+  vim.list_extend(lines, c.code)
+  table.insert(lines, fence)
+  return lines
+end
+
+function M.format(comments, opts)
+  opts = opts or {}
   local lines = { "Review Comments", "===============", "" }
   if #comments == 0 then
     table.insert(lines, "No comments.")
@@ -35,6 +51,9 @@ function M.format(comments)
         table.insert(lines, "Line: " .. c.start_line)
       else
         table.insert(lines, string.format("Lines: %d-%d", c.start_line, c.end_line))
+      end
+      if opts.snippets and c.code and #c.code > 0 then
+        vim.list_extend(lines, snippet(c))
       end
       vim.list_extend(lines, { "", "Comment:" })
     end
@@ -70,7 +89,15 @@ function M.export(review)
     vim.bo[buf].filetype = "markdown"
     vim.api.nvim_buf_set_name(buf, "remark://review")
   end
-  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.format(review.comments))
+  vim.api.nvim_buf_set_lines(
+    buf,
+    0,
+    -1,
+    false,
+    M.format(review.comments, {
+      snippets = require("remark.config").options.snippets,
+    })
+  )
   vim.bo[buf].modified = false
   open_window(buf)
   return buf

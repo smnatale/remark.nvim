@@ -85,6 +85,24 @@ function M.refresh(comment)
   comment.end_line = pos[3].end_row + 1
 end
 
+function M.read_lines(comment)
+  if not comment.start_line then
+    return nil
+  end
+  if loaded(comment.bufnr) then
+    return vim.api.nvim_buf_get_lines(
+      comment.bufnr,
+      comment.start_line - 1,
+      comment.end_line,
+      false
+    )
+  end
+  if vim.fn.filereadable(comment.path) == 1 then
+    local lines = vim.fn.readfile(comment.path, "", comment.end_line)
+    return vim.list_slice(lines, comment.start_line, comment.end_line)
+  end
+end
+
 local group = vim.api.nvim_create_augroup("remark", { clear = true })
 
 vim.api.nvim_create_autocmd("BufUnload", {
