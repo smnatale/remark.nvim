@@ -59,6 +59,7 @@ function M.reset()
     end
   end
   M.notes = {}
+  M.last_select, M.last_input = nil, nil
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.cmd.cd(dir)

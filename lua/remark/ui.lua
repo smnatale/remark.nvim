@@ -85,10 +85,28 @@ local function format_item(c)
   return locations.label(c) .. "  " .. vim.split(c.text, "\n", { plain = true })[1]
 end
 
-local function pick(prompt, cb)
+local function at_cursor(comments)
+  local path = locations.path(0)
+  local line = vim.fn.line(".")
+  return vim.tbl_filter(function(c)
+    return c.path == path and c.start_line ~= nil and c.start_line <= line and line <= c.end_line
+  end, comments)
+end
+
+-- w/ prefer_cursor, a single comment under the cursor is used directly
+-- and several are narrowed down to those
+local function pick(prompt, cb, prefer_cursor)
   local comments = M.comments()
   if #comments == 0 then
     return notify("no remarks yet", vim.log.levels.WARN)
+  end
+  if prefer_cursor then
+    local here = at_cursor(comments)
+    if #here == 1 then
+      return cb(here[1])
+    elseif #here > 1 then
+      comments = here
+    end
   end
   vim.ui.select(comments, { prompt = prompt, format_item = format_item }, function(c)
     if c then
@@ -121,7 +139,7 @@ function M.edit()
         session.update(c.id, text)
       end
     end)
-  end)
+  end, true)
 end
 
 function M.delete()
@@ -129,7 +147,7 @@ function M.delete()
     locations.detach(c)
     session.remove(c.id)
     notify("deleted remark on " .. locations.label(c))
-  end)
+  end, true)
 end
 
 return M
