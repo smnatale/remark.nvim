@@ -1,0 +1,118 @@
+*remark.txt*  Collect review comments and export them in one go
+
+==============================================================================
+CONTENTS                                                     *remark-contents*
+
+  1. Intro ............................................. |remark-intro|
+  2. Setup ............................................. |remark-setup|
+  3. Commands .......................................... |remark-commands|
+  4. Exporters ......................................... |remark-exporters|
+  5. Lua API ........................................... |remark-api|
+
+==============================================================================
+INTRO                                                           *remark-intro*
+
+Review code however you like (diff plugins, plain buffers, anything), leave
+comments on lines, ranges or whole files, then compile them into a single
+document to paste into an AI assistant.
+
+Comments live in memory for the current Neovim instance. Source files are
+never modified. Line numbers follow your edits via extmarks.
+
+Requires Neovim >= 0.10. No dependencies.
+
+==============================================================================
+SETUP                                                           *remark-setup*
+
+Calling setup is optional. Defaults: >lua
+    require("remark").setup({
+      -- where the exported review opens: "vsplit", "split", "tab", "current"
+      open = "vsplit",
+      -- include the commented code in exports
+      snippets = true,
+      -- show a sign next to commented lines
+      signs = true,
+      sign_text = "▎",
+    })
+<
+The sign uses the `RemarkSign` highlight group, linked to `DiagnosticInfo`.
+
+Example mappings: >lua
+    vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")
+    vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
+    vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
+<
+==============================================================================
+COMMANDS                                                     *remark-commands*
+
+:RemarkStart                                                    *:RemarkStart*
+    Start a new review. Asks before discarding existing comments.
+
+:[range]RemarkComment[!]                                      *:RemarkComment*
+    Comment on the current line, or on [range] / the visual selection.
+    With [!] the comment applies to the whole file. Starts a review if
+    there isn't one.
+
+:RemarkComments                                              *:RemarkComments*
+    Pick a comment and jump to it.
+
+:RemarkEdit                                                      *:RemarkEdit*
+    Edit the comment under the cursor, or pick one.
+
+:RemarkDelete                                                  *:RemarkDelete*
+    Delete the comment under the cursor, or pick one.
+
+:RemarkDone                                                      *:RemarkDone*
+    Same as `:RemarkExport text`. Comments are kept, so you can keep going
+    and export again.
+
+:RemarkExport [name]                                          *:RemarkExport*
+    Export the review w/ the named exporter, `text` by default.
+
+==============================================================================
+EXPORTERS                                                   *remark-exporters*
+
+`text` opens the review in a scratch buffer (`remark://review`) that is
+never written to disk. Running it again reuses the same buffer.
+
+Add your own w/ |remark.register_exporter()|. An exporter is a function that
+receives the review: >lua
+    {
+      id = "20261025-130015-3fa2",
+      created_at = 1793014815,
+      comments = {
+        {
+          id = 1,
+          path = "lua/cart.lua",   -- relative to cwd
+          start_line = 4,          -- nil for file comments
+          end_line = 6,
+          text = "Should we account for items that don't have a price?",
+          code = { "..." },        -- commented lines, nil for file comments
+          created_at = 1793014815,
+        },
+      },
+    }
+<
+==============================================================================
+LUA API                                                           *remark-api*
+
+remark.setup({opts})                                          *remark.setup()*
+    See |remark-setup|.
+
+remark.comment({opts})                                      *remark.comment()*
+    `{ line1 = 2, line2 = 4 }` for lines or `{ file = true }` for the file.
+
+remark.export({name})                                        *remark.export()*
+    Run an exporter, `text` when {name} is nil.
+
+remark.register_exporter({name}, {fn})            *remark.register_exporter()*
+    Add an exporter, see |remark-exporters|. >lua
+    require("remark").register_exporter("clipboard", function(review)
+      local lines = require("remark.exporters.text").format(review.comments)
+      vim.fn.setreg("+", table.concat(lines, "\n"))
+    end)
+<
+    remark.start(), remark.list(), remark.edit(), remark.delete() and
+    remark.done() match the commands above.
+
+ vim:tw=78:ts=8:ft=help:norl:
