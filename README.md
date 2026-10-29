@@ -1,5 +1,109 @@
 # remark.nvim
 
-Leave comments on code while you review it, then compile them into one document to paste into your AI assistant.
+Leave comments on code while you review it, then compile them into one document to paste into Claude Code, ChatGPT, Cursor or whatever you use.
 
-Work in progress.
+It doesn't care how you review. Use diffview.nvim, zdiff.nvim, plain buffers, anything. No git, no external services, no dependencies.
+
+## Install
+
+Requires Neovim >= 0.10.
+
+```lua
+-- vim.pack
+vim.pack.add({ "https://github.com/smnatale/remark.nvim" })
+
+-- lazy.nvim
+{ "smnatale/remark.nvim", opts = {} }
+```
+
+`setup()` is optional, see [config](#config).
+
+## Usage
+
+```vim
+:RemarkStart          " start a review (optional, commenting starts one)
+:RemarkComment        " comment on the current line
+:'<,'>RemarkComment   " comment on the selected lines
+:RemarkComment!       " comment on the whole file
+:RemarkDone           " open all comments in a scratch buffer
+```
+
+`:RemarkDone` gives you something like this, ready to copy:
+
+````text
+Review Comments
+===============
+
+File: lua/cart.lua
+Lines: 4-6
+
+```lua
+for _, item in ipairs(items) do
+  total = total + item.price
+end
+```
+
+Comment:
+Should we account for items that don't have a price?
+
+---
+
+File: lua/api.lua
+
+File-level comment:
+I think we should reconsider the structure of this module.
+````
+
+Comments aren't cleared after `:RemarkDone`, so you can keep going and export again. Line numbers follow your edits, and source files are never touched.
+
+| Command | |
+| --- | --- |
+| `:RemarkStart` | Start a new review, asks before throwing away existing comments |
+| `:[range]RemarkComment[!]` | Comment on the line, range or selection. `!` for the whole file |
+| `:RemarkComments` | Pick a comment and jump to it |
+| `:RemarkEdit` | Edit the comment under the cursor, or pick one |
+| `:RemarkDelete` | Delete the comment under the cursor, or pick one |
+| `:RemarkDone` | Same as `:RemarkExport text` |
+| `:RemarkExport [name]` | Export w/ the named exporter |
+
+Mappings I use:
+
+```lua
+vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")
+vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
+vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
+```
+
+## Config
+
+Defaults:
+
+```lua
+require("remark").setup({
+  open = "vsplit", -- where :RemarkDone opens: "vsplit", "split", "tab", "current"
+  snippets = true, -- include the commented code
+  signs = true,
+  sign_text = "▎",
+})
+```
+
+## Exporters
+
+`text` is the only one built in for now. You can add your own, it gets the whole review:
+
+```lua
+require("remark").register_exporter("clipboard", function(review)
+  -- review = { id, created_at, comments = { { path, start_line, end_line, text, code }, ... } }
+  local lines = require("remark.exporters.text").format(review.comments)
+  vim.fn.setreg("+", table.concat(lines, "\n"))
+end)
+```
+
+Then `:RemarkExport clipboard`. See `:h remark-exporters` for the details.
+
+## Development
+
+```sh
+make test
+make lint
+```
