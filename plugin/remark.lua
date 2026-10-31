@@ -17,6 +17,10 @@ command("RemarkStart", function()
   require("remark").start()
 end)
 
+command("RemarkClear", function()
+  require("remark").clear()
+end)
+
 command("RemarkComment", function(args)
   if args.bang then
     return require("remark").comment({ file = true })

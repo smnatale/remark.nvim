@@ -9,6 +9,10 @@ function M.start()
 end
 
 -- opts: { line1, line2 } for lines, or { file = true } for the whole file
+function M.clear()
+  require("remark.ui").clear()
+end
+
 function M.comment(opts)
   require("remark.ui").comment(opts or {})
 end

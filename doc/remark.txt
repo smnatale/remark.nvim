@@ -48,6 +48,9 @@ COMMANDS                                                     *remark-commands*
 :RemarkStart                                                    *:RemarkStart*
     Start a new review. Asks before discarding existing comments.
 
+:RemarkClear                                                    *:RemarkClear*
+    Clear all comments and end the review. Asks first.
+
 :[range]RemarkComment[!]                                      *:RemarkComment*
     Comment on the current line, or on [range] / the visual selection.
     With [!] the comment applies to the whole file. Starts a review if
@@ -64,7 +67,7 @@ COMMANDS                                                     *remark-commands*
 
 :RemarkDone                                                      *:RemarkDone*
     Same as `:RemarkExport text`. Comments are kept, so you can keep going
-    and export again.
+    and export again. Use |:RemarkClear| to get rid of them.
 
 :RemarkExport [name]                                          *:RemarkExport*
     Export the review w/ the named exporter, `text` by default.
@@ -112,7 +115,7 @@ remark.register_exporter({name}, {fn})            *remark.register_exporter()*
       vim.fn.setreg("+", table.concat(lines, "\n"))
     end)
 <
-    remark.start(), remark.list(), remark.edit(), remark.delete() and
-    remark.done() match the commands above.
+    remark.start(), remark.clear(), remark.list(), remark.edit(),
+    remark.delete() and remark.done() match the commands above.
 
  vim:tw=78:ts=8:ft=help:norl:

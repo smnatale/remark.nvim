@@ -33,25 +33,43 @@ function M.comment(opts)
   end)
 end
 
-function M.start()
-  local function start()
-    for _, c in ipairs(session.all()) do
-      locations.detach(c)
-    end
-    session.start()
-    notify("started a new review")
+local function discard_all()
+  for _, c in ipairs(session.all()) do
+    locations.detach(c)
   end
+  session.clear()
+end
 
+-- runs fn straight away when there's nothing to lose, otherwise asks first
+local function confirm_discard(question, fn)
   local count = #session.all()
   if count == 0 then
-    return start()
+    return fn()
   end
   vim.ui.select({ "Yes", "No" }, {
-    prompt = string.format("Discard %d remark(s) and start a new review?", count),
+    prompt = string.format("Discard %d remark(s) and %s?", count, question),
   }, function(choice)
     if choice == "Yes" then
-      start()
+      fn()
     end
+  end)
+end
+
+function M.start()
+  confirm_discard("start a new review", function()
+    discard_all()
+    session.start()
+    notify("started a new review")
+  end)
+end
+
+function M.clear()
+  if #session.all() == 0 then
+    return notify("no remarks to clear")
+  end
+  confirm_discard("clear the review", function()
+    discard_all()
+    notify("cleared remarks")
   end)
 end
 

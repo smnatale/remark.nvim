@@ -54,11 +54,12 @@ File-level comment:
 I think we should reconsider the structure of this module.
 ````
 
-Comments aren't cleared after `:RemarkDone`, so you can keep going and export again. Line numbers follow your edits, and source files are never touched.
+Comments aren't cleared after `:RemarkDone`, so you can keep going and export again. Use `:RemarkClear` when you're done with them. Line numbers follow your edits, and source files are never touched.
 
 | Command | |
 | --- | --- |
 | `:RemarkStart` | Start a new review, asks before throwing away existing comments |
+| `:RemarkClear` | Clear all comments, asks first |
 | `:[range]RemarkComment[!]` | Comment on the line, range or selection. `!` for the whole file |
 | `:RemarkComments` | Pick a comment and jump to it |
 | `:RemarkEdit` | Edit the comment under the cursor, or pick one |

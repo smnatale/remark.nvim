@@ -16,6 +16,10 @@ function M.start()
   return current
 end
 
+function M.clear()
+  current = nil
+end
+
 function M.current()
   return current
 end
