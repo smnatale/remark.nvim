@@ -32,7 +32,7 @@ end
 function M.export(name)
   local ui = require("remark.ui")
   local exporters = require("remark.exporters")
-  name = name or "text"
+  name = name or "clipboard"
   local exporter = exporters.get(name)
   if not exporter then
     local available = table.concat(exporters.names(), ", ")
@@ -52,7 +52,11 @@ function M.export(name)
 end
 
 function M.done()
-  M.export("text")
+  M.export("clipboard")
+end
+
+function M.view()
+  M.export("buffer")
 end
 
 function M.register_exporter(name, fn)

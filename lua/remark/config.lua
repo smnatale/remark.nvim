@@ -1,7 +1,7 @@
 local M = {}
 
 M.defaults = {
-  -- where the exported review opens: "vsplit", "split", "tab" or "current"
+  -- where :RemarkView opens: "vsplit", "split", "tab" or "current"
   open = "vsplit",
   -- include the commented code in exports
   snippets = true,

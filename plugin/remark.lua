@@ -50,6 +50,10 @@ command("RemarkDone", function()
   require("remark").done()
 end)
 
+command("RemarkView", function()
+  require("remark").view()
+end)
+
 command("RemarkExport", function(args)
   require("remark").export(args.fargs[1])
 end, {

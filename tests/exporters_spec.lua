@@ -7,11 +7,9 @@ local function one_comment()
   vim.cmd("2RemarkComment")
 end
 
-test("text is registered by default", function()
+test("clipboard and buffer are registered by default", function()
   h.reset()
-  local exporters = require("remark.exporters")
-  eq(exporters.names(), { "text" })
-  assert(exporters.get("text"))
+  eq(require("remark.exporters").names(), { "buffer", "clipboard" })
 end)
 
 test("register validates its args", function()
@@ -39,14 +37,14 @@ test("custom exporter gets a plain review", function()
   )
   eq(c.bufnr, nil)
   eq(c.mark, nil)
-  eq(require("remark.exporters").names(), { "mine", "text" })
+  eq(require("remark.exporters").names(), { "buffer", "clipboard", "mine" })
 end)
 
 test("unknown exporter", function()
   h.reset()
   one_comment()
   vim.cmd("RemarkExport github")
-  eq(h.notes[#h.notes].msg, "remark: unknown exporter 'github', available: text")
+  eq(h.notes[#h.notes].msg, "remark: unknown exporter 'github', available: buffer, clipboard")
   eq(h.notes[#h.notes].level, vim.log.levels.ERROR)
 end)
 
@@ -58,6 +56,27 @@ test("failing exporter is reported", function()
   one_comment()
   vim.cmd("RemarkExport boom")
   eq(h.notes[#h.notes].msg, "remark: boom export failed: nope")
+end)
+
+test("export defaults to the clipboard", function()
+  h.reset()
+  one_comment()
+  vim.cmd("RemarkExport")
+  eq(vim.list_slice(h.clipboard, 1, 2), { "Review Comments", "===============" })
+end)
+
+test("falls back to the unnamed register w/o a clipboard", function()
+  h.reset()
+  one_comment()
+  local has = vim.fn.has
+  vim.fn.has = function(feature)
+    return feature == "clipboard" and 0 or has(feature)
+  end
+  vim.cmd("RemarkExport")
+  vim.fn.has = has
+  eq(h.clipboard, {})
+  eq(vim.split(vim.fn.getreg('"'), "\n")[1], "Review Comments")
+  eq(h.notes[#h.notes].level, vim.log.levels.WARN)
 end)
 
 test("nothing to export", function()

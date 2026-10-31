@@ -13,7 +13,7 @@ CONTENTS                                                     *remark-contents*
 INTRO                                                           *remark-intro*
 
 Review code however you like (diff plugins, plain buffers, anything), leave
-comments on lines, ranges or whole files, then compile them into a single
+comments on lines, ranges or whole files, then copy them as a single
 document to paste into an AI assistant.
 
 Comments live in memory for the current Neovim instance. Source files are
@@ -26,7 +26,7 @@ SETUP                                                           *remark-setup*
 
 Calling setup is optional. Defaults: >lua
     require("remark").setup({
-      -- where the exported review opens: "vsplit", "split", "tab", "current"
+      -- where :RemarkView opens: "vsplit", "split", "tab", "current"
       open = "vsplit",
       -- include the commented code in exports
       snippets = true,
@@ -41,6 +41,7 @@ Example mappings: >lua
     vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")
     vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
     vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
+    vim.keymap.set("n", "<leader>rv", "<cmd>RemarkView<cr>")
 <
 ==============================================================================
 COMMANDS                                                     *remark-commands*
@@ -66,17 +67,21 @@ COMMANDS                                                     *remark-commands*
     Delete the comment under the cursor, or pick one.
 
 :RemarkDone                                                      *:RemarkDone*
-    Same as `:RemarkExport text`. Comments are kept, so you can keep going
-    and export again. Use |:RemarkClear| to get rid of them.
+    Copy the review to the clipboard (`+` register). Falls back to the
+    unnamed register when there's no clipboard. Comments are kept, so you
+    can keep going and export again. Use |:RemarkClear| to get rid of them.
+
+:RemarkView                                                      *:RemarkView*
+    Open the review in a scratch buffer (`remark://review`) that is never
+    written to disk. Running it again reuses the same buffer.
 
 :RemarkExport [name]                                          *:RemarkExport*
-    Export the review w/ the named exporter, `text` by default.
+    Export the review w/ the named exporter, `clipboard` by default.
 
 ==============================================================================
 EXPORTERS                                                   *remark-exporters*
 
-`text` opens the review in a scratch buffer (`remark://review`) that is
-never written to disk. Running it again reuses the same buffer.
+Built in: `clipboard` (|:RemarkDone|) and `buffer` (|:RemarkView|).
 
 Add your own w/ |remark.register_exporter()|. An exporter is a function that
 receives the review: >lua
@@ -106,16 +111,17 @@ remark.comment({opts})                                      *remark.comment()*
     `{ line1 = 2, line2 = 4 }` for lines or `{ file = true }` for the file.
 
 remark.export({name})                                        *remark.export()*
-    Run an exporter, `text` when {name} is nil.
+    Run an exporter, `clipboard` when {name} is nil.
 
 remark.register_exporter({name}, {fn})            *remark.register_exporter()*
     Add an exporter, see |remark-exporters|. >lua
-    require("remark").register_exporter("clipboard", function(review)
-      local lines = require("remark.exporters.text").format(review.comments)
-      vim.fn.setreg("+", table.concat(lines, "\n"))
+    require("remark").register_exporter("file", function(review)
+      local text = require("remark.exporters.text")
+      vim.fn.writefile(text.format(review.comments), "review.md")
     end)
 <
     remark.start(), remark.clear(), remark.list(), remark.edit(),
-    remark.delete() and remark.done() match the commands above.
+    remark.delete(), remark.done() and remark.view() match the commands
+    above.
 
  vim:tw=78:ts=8:ft=help:norl:

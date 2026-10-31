@@ -25,6 +25,28 @@ function M.done()
   os.exit(failed > 0 and 1 or 0)
 end
 
+-- fake clipboard so tests never touch the real one
+M.clipboard = {}
+vim.g.clipboard = {
+  name = "test",
+  copy = {
+    ["+"] = function(lines)
+      M.clipboard = lines
+    end,
+    ["*"] = function(lines)
+      M.clipboard = lines
+    end,
+  },
+  paste = {
+    ["+"] = function()
+      return M.clipboard
+    end,
+    ["*"] = function()
+      return M.clipboard
+    end,
+  },
+}
+
 M.notes = {}
 vim.notify = function(msg, level)
   table.insert(M.notes, { msg = msg, level = level })
@@ -60,6 +82,7 @@ function M.reset()
   end
   M.notes = {}
   M.last_select, M.last_input = nil, nil
+  M.clipboard = {}
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.cmd.cd(dir)

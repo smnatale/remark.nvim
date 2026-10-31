@@ -82,22 +82,34 @@ local function open_window(bufnr)
   vim.api.nvim_win_set_buf(0, bufnr)
 end
 
-function M.export(review)
+function M.lines(review)
+  return M.format(review.comments, { snippets = require("remark.config").options.snippets })
+end
+
+function M.copy(review)
+  local ui = require("remark.ui")
+  local text = table.concat(M.lines(review), "\n")
+  local count = #review.comments
+  if vim.fn.has("clipboard") == 1 then
+    vim.fn.setreg("+", text)
+    ui.notify(string.format("copied %d remark(s) to the clipboard", count))
+  else
+    vim.fn.setreg('"', text)
+    ui.notify(
+      string.format("no clipboard, copied %d remark(s) to the unnamed register", count),
+      vim.log.levels.WARN
+    )
+  end
+end
+
+function M.open(review)
   if not (buf and vim.api.nvim_buf_is_valid(buf)) then
     buf = vim.api.nvim_create_buf(false, true)
     vim.bo[buf].bufhidden = "wipe"
     vim.bo[buf].filetype = "markdown"
     vim.api.nvim_buf_set_name(buf, "remark://review")
   end
-  vim.api.nvim_buf_set_lines(
-    buf,
-    0,
-    -1,
-    false,
-    M.format(review.comments, {
-      snippets = require("remark.config").options.snippets,
-    })
-  )
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, M.lines(review))
   vim.bo[buf].modified = false
   open_window(buf)
   return buf

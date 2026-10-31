@@ -25,10 +25,10 @@ vim.pack.add({ "https://github.com/smnatale/remark.nvim" })
 :RemarkComment        " comment on the current line
 :'<,'>RemarkComment   " comment on the selected lines
 :RemarkComment!       " comment on the whole file
-:RemarkDone           " open all comments in a scratch buffer
+:RemarkDone           " copy all comments to the clipboard
 ```
 
-`:RemarkDone` gives you something like this, ready to copy:
+Then paste into your AI assistant. You get something like this:
 
 ````text
 Review Comments
@@ -54,6 +54,8 @@ File-level comment:
 I think we should reconsider the structure of this module.
 ````
 
+Want to check it first? `:RemarkView` opens the same thing in a scratch buffer.
+
 Comments aren't cleared after `:RemarkDone`, so you can keep going and export again. Use `:RemarkClear` when you're done with them. Line numbers follow your edits, and source files are never touched.
 
 | Command | |
@@ -64,7 +66,8 @@ Comments aren't cleared after `:RemarkDone`, so you can keep going and export ag
 | `:RemarkComments` | Pick a comment and jump to it |
 | `:RemarkEdit` | Edit the comment under the cursor, or pick one |
 | `:RemarkDelete` | Delete the comment under the cursor, or pick one |
-| `:RemarkDone` | Same as `:RemarkExport text` |
+| `:RemarkDone` | Copy the review to the clipboard |
+| `:RemarkView` | Open the review in a scratch buffer |
 | `:RemarkExport [name]` | Export w/ the named exporter |
 
 Mappings I use:
@@ -73,6 +76,7 @@ Mappings I use:
 vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")
 vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
 vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
+vim.keymap.set("n", "<leader>rv", "<cmd>RemarkView<cr>")
 ```
 
 ## Config
@@ -81,7 +85,7 @@ Defaults:
 
 ```lua
 require("remark").setup({
-  open = "vsplit", -- where :RemarkDone opens: "vsplit", "split", "tab", "current"
+  open = "vsplit", -- where :RemarkView opens: "vsplit", "split", "tab", "current"
   snippets = true, -- include the commented code
   signs = true,
   sign_text = "▎",
@@ -90,17 +94,17 @@ require("remark").setup({
 
 ## Exporters
 
-`text` is the only one built in for now. You can add your own, it gets the whole review:
+`clipboard` (what `:RemarkDone` uses) and `buffer` (what `:RemarkView` uses) are built in. You can add your own, it gets the whole review:
 
 ```lua
-require("remark").register_exporter("clipboard", function(review)
+require("remark").register_exporter("file", function(review)
   -- review = { id, created_at, comments = { { path, start_line, end_line, text, code }, ... } }
-  local lines = require("remark.exporters.text").format(review.comments)
-  vim.fn.setreg("+", table.concat(lines, "\n"))
+  local lines = require("remark.exporters.text").format(review.comments, { snippets = true })
+  vim.fn.writefile(lines, "review.md")
 end)
 ```
 
-Then `:RemarkExport clipboard`. See `:h remark-exporters` for the details.
+Then `:RemarkExport file`. See `:h remark-exporters` for the details.
 
 ## Development
 

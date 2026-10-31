@@ -2,8 +2,11 @@ local M = {}
 
 -- an exporter is fn(review), review = { id, created_at, comments }
 local registry = {
-  text = function(review)
-    return require("remark.exporters.text").export(review)
+  clipboard = function(review)
+    return require("remark.exporters.text").copy(review)
+  end,
+  buffer = function(review)
+    return require("remark.exporters.text").open(review)
   end,
 }
 
