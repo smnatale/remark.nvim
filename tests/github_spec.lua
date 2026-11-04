@@ -45,4 +45,66 @@ test("parse_diff on an empty diff", function()
   eq(github.parse_diff(""), {})
 end)
 
+local function review(comments)
+  return { comments = comments }
+end
+
+local function comment(path, start_line, end_line, text)
+  return { path = path, start_line = start_line, end_line = end_line, text = text or "x" }
+end
+
+-- repo root w/ cwd set to a subdir, like opening nvim in a monorepo package
+local function in_repo(subdir)
+  h.reset()
+  local root = vim.fn.getcwd()
+  if subdir then
+    vim.fn.mkdir(subdir, "p")
+    vim.cmd.cd(subdir)
+  end
+  return { root = root, diff = github.parse_diff(diff) }
+end
+
+test("repo_path maps cwd relative paths to the repo root", function()
+  local ctx = in_repo("lua")
+  eq(github.repo_path("cart.lua", ctx.root), "lua/cart.lua")
+  eq(github.repo_path("../README.md", ctx.root), "README.md")
+  eq(github.repo_path("/somewhere/else.lua", ctx.root), nil)
+  eq(github.repo_path("diffview:///repo/.git/abc/lua/cart.lua", ctx.root), nil)
+end)
+
+test("plan makes threads for lines in the diff", function()
+  local ctx = in_repo()
+  local plan = github.plan(
+    review({ comment("lua/cart.lua", 2, 2, "one"), comment("lua/cart.lua", 21, 22, "range") }),
+    ctx
+  )
+  eq(plan.threads, {
+    { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "one" },
+    {
+      path = "lua/cart.lua",
+      line = 22,
+      side = "RIGHT",
+      startLine = 21,
+      startSide = "RIGHT",
+      body = "range",
+    },
+  })
+  eq(plan.skipped, {})
+end)
+
+test("plan skips lines outside the diff and ranges across hunks", function()
+  local ctx = in_repo()
+  local plan = github.plan(
+    review({
+      comment("lua/cart.lua", 10, 10),
+      comment("lua/cart.lua", 4, 21),
+      comment("lua/api.lua", 1, 1),
+      comment("lua/cart.lua"),
+    }),
+    ctx
+  )
+  eq(#plan.threads, 0)
+  eq(#plan.skipped, 4)
+end)
+
 h.done()
