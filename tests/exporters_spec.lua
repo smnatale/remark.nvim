@@ -7,9 +7,9 @@ local function one_comment()
   vim.cmd("2RemarkComment")
 end
 
-test("clipboard and buffer are registered by default", function()
+test("built in exporters are registered by default", function()
   h.reset()
-  eq(require("remark.exporters").names(), { "buffer", "clipboard" })
+  eq(require("remark.exporters").names(), { "buffer", "clipboard", "github" })
 end)
 
 test("register validates its args", function()
@@ -37,14 +37,17 @@ test("custom exporter gets a plain review", function()
   )
   eq(c.bufnr, nil)
   eq(c.mark, nil)
-  eq(require("remark.exporters").names(), { "buffer", "clipboard", "mine" })
+  eq(require("remark.exporters").names(), { "buffer", "clipboard", "github", "mine" })
 end)
 
 test("unknown exporter", function()
   h.reset()
   one_comment()
-  vim.cmd("RemarkExport github")
-  eq(h.notes[#h.notes].msg, "remark: unknown exporter 'github', available: buffer, clipboard")
+  vim.cmd("RemarkExport gitlab")
+  eq(
+    h.notes[#h.notes].msg,
+    "remark: unknown exporter 'gitlab', available: buffer, clipboard, github"
+  )
   eq(h.notes[#h.notes].level, vim.log.levels.ERROR)
 end)
 

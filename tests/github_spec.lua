@@ -107,4 +107,94 @@ test("plan skips lines outside the diff and ranges across hunks", function()
   eq(#plan.skipped, 4)
 end)
 
+local pr = { id = "PR_1", number = 30, url = "https://github.com/o/r/pull/30", headRefOid = "abc" }
+
+test("request creates a pending review w/ the threads", function()
+  local threads = { { path = "a.lua", line = 1, side = "RIGHT", body = "x" } }
+  local req = github.request(pr, { threads = threads })
+  eq(req.variables, { pr = "PR_1", commit = "abc", threads = threads })
+  assert(req.query:find("addPullRequestReview(input: {pullRequestId: $pr", 1, true))
+  assert(not req.query:find("event"), "no event means the review stays pending")
+end)
+
+test("command wraps the request in a quoted heredoc", function()
+  local req = { query = "q", variables = { body = "it's $HOME `x`\nREMARK_EOF" } }
+  local lines = vim.split(github.command(req), "\n")
+  eq(#lines, 3)
+  eq(lines[1], "gh api graphql --input - <<'REMARK_EOF'")
+  eq(vim.json.decode(lines[2]), req)
+  eq(lines[3], "REMARK_EOF")
+end)
+
+-- stubs gh/git, responses keyed by the joined command
+local function stub(ctx, overrides)
+  local responses = vim.tbl_extend("force", {
+    ["gh pr view --json id,number,url,headRefOid"] = vim.json.encode(pr),
+    ["gh pr diff --color never"] = diff,
+    ["git rev-parse --show-toplevel"] = ctx.root .. "\n",
+  }, overrides or {})
+  local mod = require("remark.exporters.github")
+  mod.run = function(cmd)
+    local out = responses[table.concat(cmd, " ")]
+    if type(out) == "table" then
+      return nil, out.err
+    end
+    return out
+  end
+  return mod
+end
+
+local function add(range, text)
+  h.answer(text)
+  vim.cmd(range .. "RemarkComment")
+end
+
+test("export copies the gh command", function()
+  local ctx = in_repo()
+  stub(ctx)
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  add("10", "off diff")
+  vim.cmd("RemarkExport github")
+  local lines = vim.split(table.concat(h.clipboard, "\n"), "\n")
+  local req = vim.json.decode(lines[2])
+  eq(
+    req.variables.threads,
+    { { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "inline" } }
+  )
+  eq(
+    h.notes[#h.notes - 1].msg,
+    "remark: copied gh command for #30 to the clipboard (1 inline), "
+      .. "run it to create a pending review"
+  )
+  eq(h.notes[#h.notes].msg, "remark: 1 remark(s) aren't on changed lines and were left out")
+end)
+
+test("export w/ nothing on changed lines", function()
+  local ctx = in_repo()
+  stub(ctx)
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("10", "off diff")
+  vim.cmd("RemarkExport github")
+  eq(h.clipboard, {})
+  eq(h.notes[#h.notes].msg, "remark: none of the remarks are on lines changed in #30")
+end)
+
+test("export w/o a pr", function()
+  local ctx = in_repo()
+  stub(ctx, {
+    ["gh pr view --json id,number,url,headRefOid"] = {
+      err = 'no pull requests found for branch "main"',
+    },
+  })
+  h.edit("lua/cart.lua", { "x", "y" })
+  add("2", "hm")
+  vim.cmd("RemarkExport github")
+  eq(
+    h.notes[#h.notes].msg,
+    'remark: github export failed: no pull requests found for branch "main"'
+  )
+  eq(h.notes[#h.notes].level, vim.log.levels.ERROR)
+end)
+
 h.done()

@@ -8,6 +8,9 @@ local registry = {
   buffer = function(review)
     return require("remark.exporters.text").open(review)
   end,
+  github = function(review)
+    return require("remark.exporters.github").export(review)
+  end,
 }
 
 function M.register(name, fn)

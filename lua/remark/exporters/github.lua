@@ -40,6 +40,21 @@ local function realpath(path)
   return vim.uv.fs_realpath(path) or path
 end
 
+-- swapped out in tests, returns stdout or nil + error
+function M.run(cmd)
+  local ok, res = pcall(function()
+    return vim.system(cmd, { text = true }):wait(15000)
+  end)
+  if not ok then
+    return nil, tostring(res)
+  end
+  if res.code ~= 0 then
+    local err = vim.trim(res.stderr or "")
+    return nil, err ~= "" and err or ("exited w/ " .. res.code)
+  end
+  return res.stdout
+end
+
 -- comment paths are relative to cwd, github wants them relative to the repo root
 function M.repo_path(path, root)
   if path:match("^%a[%w+.-]*://") then
@@ -85,6 +100,69 @@ function M.plan(review, ctx)
     end
   end
   return plan
+end
+
+-- one graphql request that creates a pending review, see :h remark-github
+function M.request(pr, plan)
+  local defs = { "$pr: ID!", "$commit: GitObjectID", "$threads: [DraftPullRequestReviewThread]" }
+  local fields = {
+    "review: addPullRequestReview(input: {pullRequestId: $pr, commitOID: $commit, "
+      .. "threads: $threads}) { pullRequestReview { url } }",
+  }
+  local vars = { pr = pr.id, commit = pr.headRefOid, threads = plan.threads }
+  return {
+    query = "mutation(" .. table.concat(defs, ", ") .. ") { " .. table.concat(fields, " ") .. " }",
+    variables = vars,
+  }
+end
+
+function M.command(request)
+  return "gh api graphql --input - <<'REMARK_EOF'\n" .. vim.json.encode(request) .. "\nREMARK_EOF"
+end
+
+local function gh(args)
+  local out, err = M.run(vim.list_extend({ "gh" }, args))
+  if not out then
+    error(err, 0)
+  end
+  return out
+end
+
+function M.export(review)
+  if vim.fn.executable("gh") == 0 then
+    error("gh isn't installed, see https://cli.github.com", 0)
+  end
+  local pr = vim.json.decode(gh({ "pr", "view", "--json", "id,number,url,headRefOid" }))
+  local root = M.run({ "git", "rev-parse", "--show-toplevel" })
+  if not root then
+    error("not in a git repo", 0)
+  end
+  local diff = gh({ "pr", "diff", "--color", "never" })
+
+  local plan = M.plan(review, { root = vim.trim(root), diff = M.parse_diff(diff) })
+  local ui = require("remark.ui")
+  if #plan.threads == 0 then
+    return ui.notify(
+      string.format("none of the remarks are on lines changed in #%d", pr.number),
+      vim.log.levels.WARN
+    )
+  end
+
+  local where = ui.copy(M.command(M.request(pr, plan))) and "clipboard" or "unnamed register"
+  ui.notify(
+    string.format(
+      "copied gh command for #%d to the %s (%d inline), run it to create a pending review",
+      pr.number,
+      where,
+      #plan.threads
+    )
+  )
+  if #plan.skipped > 0 then
+    ui.notify(
+      string.format("%d remark(s) aren't on changed lines and were left out", #plan.skipped),
+      vim.log.levels.WARN
+    )
+  end
 end
 
 return M

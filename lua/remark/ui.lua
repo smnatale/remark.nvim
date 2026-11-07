@@ -8,6 +8,16 @@ local function notify(msg, level)
 end
 M.notify = notify
 
+-- false when there's no clipboard and it went to the unnamed register instead
+function M.copy(text)
+  if vim.fn.has("clipboard") == 1 then
+    vim.fn.setreg("+", text)
+    return true
+  end
+  vim.fn.setreg('"', text)
+  return false
+end
+
 function M.comment(opts)
   local bufnr = vim.api.nvim_get_current_buf()
   local loc, err

@@ -88,13 +88,10 @@ end
 
 function M.copy(review)
   local ui = require("remark.ui")
-  local text = table.concat(M.lines(review), "\n")
   local count = #review.comments
-  if vim.fn.has("clipboard") == 1 then
-    vim.fn.setreg("+", text)
+  if ui.copy(table.concat(M.lines(review), "\n")) then
     ui.notify(string.format("copied %d remark(s) to the clipboard", count))
   else
-    vim.fn.setreg('"', text)
     ui.notify(
       string.format("no clipboard, copied %d remark(s) to the unnamed register", count),
       vim.log.levels.WARN
