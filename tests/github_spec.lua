@@ -92,6 +92,13 @@ test("plan makes threads for lines in the diff", function()
   eq(plan.skipped, {})
 end)
 
+test("plan makes file threads for files in the pr", function()
+  local ctx = in_repo()
+  local plan = github.plan(review({ comment("lua/cart.lua", nil, nil, "whole file") }), ctx)
+  eq(plan.files, { { path = "lua/cart.lua", body = "whole file" } })
+  eq(plan.threads, {})
+end)
+
 test("plan skips lines outside the diff and ranges across hunks", function()
   local ctx = in_repo()
   local plan = github.plan(
@@ -99,11 +106,12 @@ test("plan skips lines outside the diff and ranges across hunks", function()
       comment("lua/cart.lua", 10, 10),
       comment("lua/cart.lua", 4, 21),
       comment("lua/api.lua", 1, 1),
-      comment("lua/cart.lua"),
+      comment("lua/api.lua"),
     }),
     ctx
   )
   eq(#plan.threads, 0)
+  eq(#plan.files, 0)
   eq(#plan.skipped, 4)
 end)
 
@@ -111,10 +119,22 @@ local pr = { id = "PR_1", number = 30, url = "https://github.com/o/r/pull/30", h
 
 test("request creates a pending review w/ the threads", function()
   local threads = { { path = "a.lua", line = 1, side = "RIGHT", body = "x" } }
-  local req = github.request(pr, { threads = threads })
+  local req = github.request(pr, { threads = threads, files = {} })
   eq(req.variables, { pr = "PR_1", commit = "abc", threads = threads })
   assert(req.query:find("addPullRequestReview(input: {pullRequestId: $pr", 1, true))
   assert(not req.query:find("event"), "no event means the review stays pending")
+end)
+
+test("request adds file threads to the pending review", function()
+  local files = { { path = "a.lua", body = "one" }, { path = "b.lua", body = "two" } }
+  local req = github.request(pr, { threads = {}, files = files })
+  eq(req.variables.path1, "a.lua")
+  eq(req.variables.body2, "two")
+  assert(req.query:find("$path2: String!, $body2: String!", 1, true))
+  local _, count = req.query:gsub("subjectType: FILE", "")
+  eq(count, 2)
+  local review_at = req.query:find("addPullRequestReview(", 1, true)
+  assert(review_at < req.query:find("addPullRequestReviewThread(", 1, true), "review comes first")
 end)
 
 test("command wraps the request in a quoted heredoc", function()
@@ -146,7 +166,7 @@ end
 
 local function add(range, text)
   h.answer(text)
-  vim.cmd(range .. "RemarkComment")
+  vim.cmd(range == "!" and "RemarkComment!" or (range .. "RemarkComment"))
 end
 
 test("export copies the gh command", function()
@@ -155,6 +175,7 @@ test("export copies the gh command", function()
   h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
   add("2", "inline")
   add("10", "off diff")
+  add("!", "file")
   vim.cmd("RemarkExport github")
   local lines = vim.split(table.concat(h.clipboard, "\n"), "\n")
   local req = vim.json.decode(lines[2])
@@ -162,9 +183,10 @@ test("export copies the gh command", function()
     req.variables.threads,
     { { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "inline" } }
   )
+  eq({ req.variables.path1, req.variables.body1 }, { "lua/cart.lua", "file" })
   eq(
     h.notes[#h.notes - 1].msg,
-    "remark: copied gh command for #30 to the clipboard (1 inline), "
+    "remark: copied gh command for #30 to the clipboard (1 inline, 1 file), "
       .. "run it to create a pending review"
   )
   eq(h.notes[#h.notes].msg, "remark: 1 remark(s) aren't on changed lines and were left out")

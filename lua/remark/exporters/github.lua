@@ -84,11 +84,13 @@ end
 
 -- ctx = { root, diff = parse_diff(...) }
 function M.plan(review, ctx)
-  local plan = { threads = {}, skipped = {} }
+  local plan = { threads = {}, files = {}, skipped = {} }
   for _, c in ipairs(review.comments) do
     local path = M.repo_path(c.path, ctx.root)
     local lines = path and ctx.diff[path]
-    if lines and c.start_line and in_one_hunk(lines, c.start_line, c.end_line) then
+    if lines and not c.start_line then
+      table.insert(plan.files, { path = path, body = c.text })
+    elseif lines and in_one_hunk(lines, c.start_line, c.end_line) then
       local thread = { path = path, line = c.end_line, side = "RIGHT", body = c.text }
       if c.start_line ~= c.end_line then
         thread.startLine = c.start_line
@@ -110,6 +112,22 @@ function M.request(pr, plan)
       .. "threads: $threads}) { pullRequestReview { url } }",
   }
   local vars = { pr = pr.id, commit = pr.headRefOid, threads = plan.threads }
+  -- review threads can't be file level, so those get added to the pending review after
+  for i, f in ipairs(plan.files) do
+    vim.list_extend(defs, { string.format("$path%d: String!, $body%d: String!", i, i) })
+    table.insert(
+      fields,
+      string.format(
+        "file%d: addPullRequestReviewThread(input: {pullRequestId: $pr, path: $path%d, "
+          .. "body: $body%d, subjectType: FILE}) { thread { id } }",
+        i,
+        i,
+        i
+      )
+    )
+    vars["path" .. i] = f.path
+    vars["body" .. i] = f.body
+  end
   return {
     query = "mutation(" .. table.concat(defs, ", ") .. ") { " .. table.concat(fields, " ") .. " }",
     variables = vars,
@@ -141,7 +159,7 @@ function M.export(review)
 
   local plan = M.plan(review, { root = vim.trim(root), diff = M.parse_diff(diff) })
   local ui = require("remark.ui")
-  if #plan.threads == 0 then
+  if #plan.threads + #plan.files == 0 then
     return ui.notify(
       string.format("none of the remarks are on lines changed in #%d", pr.number),
       vim.log.levels.WARN
@@ -151,10 +169,11 @@ function M.export(review)
   local where = ui.copy(M.command(M.request(pr, plan))) and "clipboard" or "unnamed register"
   ui.notify(
     string.format(
-      "copied gh command for #%d to the %s (%d inline), run it to create a pending review",
+      "copied gh command for #%d to the %s (%d inline, %d file), run it to create a pending review",
       pr.number,
       where,
-      #plan.threads
+      #plan.threads,
+      #plan.files
     )
   )
   if #plan.skipped > 0 then
