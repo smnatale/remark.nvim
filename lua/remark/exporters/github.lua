@@ -84,7 +84,7 @@ end
 
 -- ctx = { root, diff = parse_diff(...) }
 function M.plan(review, ctx)
-  local plan = { threads = {}, files = {}, skipped = {} }
+  local plan = { threads = {}, files = {}, folded = {} }
   for _, c in ipairs(review.comments) do
     local path = M.repo_path(c.path, ctx.root)
     local lines = path and ctx.diff[path]
@@ -98,20 +98,42 @@ function M.plan(review, ctx)
       end
       table.insert(plan.threads, thread)
     else
-      table.insert(plan.skipped, c)
+      local loc = { path = path or c.path, start_line = c.start_line, end_line = c.end_line }
+      table.insert(plan.folded, { label = require("remark.locations").label(loc), body = c.text })
     end
   end
   return plan
 end
 
+-- github only takes inline comments on changed lines, everything else goes in the review body
+function M.body(plan)
+  if #plan.folded == 0 then
+    return nil
+  end
+  local lines = { "Remarks that aren't on lines changed in this PR:", "" }
+  for _, f in ipairs(plan.folded) do
+    local text = vim.split(f.body, "\n", { plain = true })
+    table.insert(lines, string.format("- `%s`: %s", f.label, text[1]))
+    for i = 2, #text do
+      table.insert(lines, "  " .. text[i])
+    end
+  end
+  return table.concat(lines, "\n")
+end
+
 -- one graphql request that creates a pending review, see :h remark-github
 function M.request(pr, plan)
-  local defs = { "$pr: ID!", "$commit: GitObjectID", "$threads: [DraftPullRequestReviewThread]" }
+  local defs = {
+    "$pr: ID!",
+    "$commit: GitObjectID",
+    "$body: String",
+    "$threads: [DraftPullRequestReviewThread]",
+  }
   local fields = {
     "review: addPullRequestReview(input: {pullRequestId: $pr, commitOID: $commit, "
-      .. "threads: $threads}) { pullRequestReview { url } }",
+      .. "body: $body, threads: $threads}) { pullRequestReview { url } }",
   }
-  local vars = { pr = pr.id, commit = pr.headRefOid, threads = plan.threads }
+  local vars = { pr = pr.id, commit = pr.headRefOid, body = M.body(plan), threads = plan.threads }
   -- review threads can't be file level, so those get added to the pending review after
   for i, f in ipairs(plan.files) do
     vim.list_extend(defs, { string.format("$path%d: String!, $body%d: String!", i, i) })
@@ -159,29 +181,18 @@ function M.export(review)
 
   local plan = M.plan(review, { root = vim.trim(root), diff = M.parse_diff(diff) })
   local ui = require("remark.ui")
-  if #plan.threads + #plan.files == 0 then
-    return ui.notify(
-      string.format("none of the remarks are on lines changed in #%d", pr.number),
-      vim.log.levels.WARN
-    )
-  end
-
   local where = ui.copy(M.command(M.request(pr, plan))) and "clipboard" or "unnamed register"
   ui.notify(
     string.format(
-      "copied gh command for #%d to the %s (%d inline, %d file), run it to create a pending review",
+      "copied gh command for #%d to the %s (%d inline, %d file, %d in the body), "
+        .. "run it to create a pending review",
       pr.number,
       where,
       #plan.threads,
-      #plan.files
+      #plan.files,
+      #plan.folded
     )
   )
-  if #plan.skipped > 0 then
-    ui.notify(
-      string.format("%d remark(s) aren't on changed lines and were left out", #plan.skipped),
-      vim.log.levels.WARN
-    )
-  end
 end
 
 return M

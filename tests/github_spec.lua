@@ -89,7 +89,7 @@ test("plan makes threads for lines in the diff", function()
       body = "range",
     },
   })
-  eq(plan.skipped, {})
+  eq(plan.folded, {})
 end)
 
 test("plan makes file threads for files in the pr", function()
@@ -99,27 +99,51 @@ test("plan makes file threads for files in the pr", function()
   eq(plan.threads, {})
 end)
 
-test("plan skips lines outside the diff and ranges across hunks", function()
+test("plan folds what can't go inline", function()
   local ctx = in_repo()
   local plan = github.plan(
     review({
-      comment("lua/cart.lua", 10, 10),
-      comment("lua/cart.lua", 4, 21),
-      comment("lua/api.lua", 1, 1),
-      comment("lua/api.lua"),
+      comment("lua/cart.lua", 10, 10, "off diff"),
+      comment("lua/cart.lua", 4, 21, "across hunks"),
+      comment("lua/api.lua", 1, 1, "not in pr"),
+      comment("lua/api.lua", nil, nil, "file not in pr"),
+      comment("diffview:///x/lua/cart.lua", 2, 2, "not a file"),
     }),
     ctx
   )
   eq(#plan.threads, 0)
   eq(#plan.files, 0)
-  eq(#plan.skipped, 4)
+  eq(plan.folded, {
+    { label = "lua/cart.lua:10", body = "off diff" },
+    { label = "lua/cart.lua:4-21", body = "across hunks" },
+    { label = "lua/api.lua:1", body = "not in pr" },
+    { label = "lua/api.lua", body = "file not in pr" },
+    { label = "diffview:///x/lua/cart.lua:2", body = "not a file" },
+  })
+end)
+
+test("body lists folded remarks", function()
+  eq(github.body({ folded = {} }), nil)
+  local body = github.body({
+    folded = {
+      { label = "a.lua:3", body = "one" },
+      { label = "b.lua", body = "two\nlines" },
+    },
+  })
+  eq(vim.split(body, "\n"), {
+    "Remarks that aren't on lines changed in this PR:",
+    "",
+    "- `a.lua:3`: one",
+    "- `b.lua`: two",
+    "  lines",
+  })
 end)
 
 local pr = { id = "PR_1", number = 30, url = "https://github.com/o/r/pull/30", headRefOid = "abc" }
 
 test("request creates a pending review w/ the threads", function()
   local threads = { { path = "a.lua", line = 1, side = "RIGHT", body = "x" } }
-  local req = github.request(pr, { threads = threads, files = {} })
+  local req = github.request(pr, { threads = threads, files = {}, folded = {} })
   eq(req.variables, { pr = "PR_1", commit = "abc", threads = threads })
   assert(req.query:find("addPullRequestReview(input: {pullRequestId: $pr", 1, true))
   assert(not req.query:find("event"), "no event means the review stays pending")
@@ -127,7 +151,7 @@ end)
 
 test("request adds file threads to the pending review", function()
   local files = { { path = "a.lua", body = "one" }, { path = "b.lua", body = "two" } }
-  local req = github.request(pr, { threads = {}, files = files })
+  local req = github.request(pr, { threads = {}, files = files, folded = {} })
   eq(req.variables.path1, "a.lua")
   eq(req.variables.body2, "two")
   assert(req.query:find("$path2: String!, $body2: String!", 1, true))
@@ -184,22 +208,12 @@ test("export copies the gh command", function()
     { { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "inline" } }
   )
   eq({ req.variables.path1, req.variables.body1 }, { "lua/cart.lua", "file" })
+  assert(req.variables.body:find("`lua/cart.lua:10`: off diff", 1, true))
   eq(
-    h.notes[#h.notes - 1].msg,
-    "remark: copied gh command for #30 to the clipboard (1 inline, 1 file), "
+    h.notes[#h.notes].msg,
+    "remark: copied gh command for #30 to the clipboard (1 inline, 1 file, 1 in the body), "
       .. "run it to create a pending review"
   )
-  eq(h.notes[#h.notes].msg, "remark: 1 remark(s) aren't on changed lines and were left out")
-end)
-
-test("export w/ nothing on changed lines", function()
-  local ctx = in_repo()
-  stub(ctx)
-  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
-  add("10", "off diff")
-  vim.cmd("RemarkExport github")
-  eq(h.clipboard, {})
-  eq(h.notes[#h.notes].msg, "remark: none of the remarks are on lines changed in #30")
 end)
 
 test("export w/o a pr", function()
