@@ -216,6 +216,42 @@ test("export copies the gh command", function()
   )
 end)
 
+test("export warns when local lines might not match the pr", function()
+  local ctx = in_repo()
+  stub(ctx, {
+    ["git rev-parse HEAD"] = "def\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = " M lua/cart.lua\n",
+  })
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  vim.cmd("RemarkExport github")
+  eq(#h.clipboard, 3)
+  eq(vim.list_slice(h.notes, #h.notes - 1), {
+    {
+      msg = "remark: local HEAD isn't #30's head commit, line numbers might be off",
+      level = vim.log.levels.WARN,
+    },
+    {
+      msg = "remark: commented files have uncommitted changes, line numbers might not match the pr",
+      level = vim.log.levels.WARN,
+    },
+  })
+end)
+
+test("export doesn't warn when in sync", function()
+  local ctx = in_repo()
+  stub(ctx, {
+    ["git rev-parse HEAD"] = "abc\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = "",
+  })
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  vim.cmd("RemarkExport github")
+  for _, n in ipairs(h.notes) do
+    assert(n.level ~= vim.log.levels.WARN, n.msg)
+  end
+end)
+
 test("export w/o a pr", function()
   local ctx = in_repo()
   stub(ctx, {

@@ -168,6 +168,34 @@ local function gh(args)
   return out
 end
 
+-- line numbers come from the local files, so they're only right if those match the pr
+local function check_drift(pr, root, plan)
+  local ui = require("remark.ui")
+  local head = M.run({ "git", "rev-parse", "HEAD" })
+  if head and vim.trim(head) ~= pr.headRefOid then
+    ui.notify(
+      string.format("local HEAD isn't #%d's head commit, line numbers might be off", pr.number),
+      vim.log.levels.WARN
+    )
+  end
+  local paths = {}
+  for _, t in ipairs(vim.list_extend(vim.list_slice(plan.threads), plan.files)) do
+    paths[t.path] = true
+  end
+  if vim.tbl_isempty(paths) then
+    return
+  end
+  local cmd =
+    vim.list_extend({ "git", "-C", root, "status", "--porcelain", "--" }, vim.tbl_keys(paths))
+  local status = M.run(cmd)
+  if status and vim.trim(status) ~= "" then
+    ui.notify(
+      "commented files have uncommitted changes, line numbers might not match the pr",
+      vim.log.levels.WARN
+    )
+  end
+end
+
 function M.export(review)
   if vim.fn.executable("gh") == 0 then
     error("gh isn't installed, see https://cli.github.com", 0)
@@ -177,9 +205,10 @@ function M.export(review)
   if not root then
     error("not in a git repo", 0)
   end
+  root = vim.trim(root)
   local diff = gh({ "pr", "diff", "--color", "never" })
 
-  local plan = M.plan(review, { root = vim.trim(root), diff = M.parse_diff(diff) })
+  local plan = M.plan(review, { root = root, diff = M.parse_diff(diff) })
   local ui = require("remark.ui")
   local where = ui.copy(M.command(M.request(pr, plan))) and "clipboard" or "unnamed register"
   ui.notify(
@@ -193,6 +222,7 @@ function M.export(review)
       #plan.folded
     )
   )
+  check_drift(pr, root, plan)
 end
 
 return M
