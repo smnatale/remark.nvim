@@ -92,9 +92,26 @@ require("remark").setup({
 })
 ```
 
+## GitHub
+
+Reviewing a PR? Check out its branch, leave your comments as usual, then:
+
+```vim
+:RemarkExport github
+```
+
+This copies a `gh` command to your clipboard. Run it and your comments land on the PR as a **pending review**, so nothing is posted until you check it on GitHub and hit submit.
+
+- Comments on changed lines go inline, ranges included
+- File comments (`:RemarkComment!`) become file level comments
+- Anything GitHub won't take inline (lines outside the diff, files the PR doesn't touch) goes in the review body so nothing gets lost
+- You get a warning if your local branch or files don't match the PR, since line numbers come from your local copy
+
+Needs the [GitHub CLI](https://cli.github.com) and a PR open for the current branch.
+
 ## Exporters
 
-`clipboard` (what `:RemarkDone` uses) and `buffer` (what `:RemarkView` uses) are built in. You can add your own, it gets the whole review:
+`clipboard` (what `:RemarkDone` uses), `buffer` (what `:RemarkView` uses) and `github` are built in. You can add your own, it gets the whole review:
 
 ```lua
 require("remark").register_exporter("file", function(review)

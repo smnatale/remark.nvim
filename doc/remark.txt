@@ -7,7 +7,8 @@ CONTENTS                                                     *remark-contents*
   2. Setup ............................................. |remark-setup|
   3. Commands .......................................... |remark-commands|
   4. Exporters ......................................... |remark-exporters|
-  5. Lua API ........................................... |remark-api|
+  5. GitHub ............................................ |remark-github|
+  6. Lua API ........................................... |remark-api|
 
 ==============================================================================
 INTRO                                                           *remark-intro*
@@ -19,7 +20,7 @@ document to paste into an AI assistant.
 Comments live in memory for the current Neovim instance. Source files are
 never modified. Line numbers follow your edits via extmarks.
 
-Requires Neovim >= 0.10. No dependencies.
+Requires Neovim >= 0.10. No dependencies, the GitHub exporter needs `gh`.
 
 ==============================================================================
 SETUP                                                           *remark-setup*
@@ -81,7 +82,8 @@ COMMANDS                                                     *remark-commands*
 ==============================================================================
 EXPORTERS                                                   *remark-exporters*
 
-Built in: `clipboard` (|:RemarkDone|) and `buffer` (|:RemarkView|).
+Built in: `clipboard` (|:RemarkDone|), `buffer` (|:RemarkView|) and `github`
+(|remark-github|).
 
 Add your own w/ |remark.register_exporter()|. An exporter is a function that
 receives the review: >lua
@@ -101,6 +103,24 @@ receives the review: >lua
       },
     }
 <
+==============================================================================
+GITHUB                                                         *remark-github*
+
+`:RemarkExport github` copies a `gh` command that creates a pending review on
+the PR for the current branch. Run it, then check and submit the review on
+GitHub. Nothing is posted until you submit.
+
+- comments on lines in the PR diff go inline, ranges have to sit in one hunk
+- file comments become file level comments if the PR touches the file
+- everything else goes in the review body as `path:line: comment`
+
+Line numbers come from your local files, so you get a warning when HEAD isn't
+the PR's head commit or a commented file has uncommitted changes.
+
+The command is a single GraphQL request (`addPullRequestReview` w/o an event,
+plus `addPullRequestReviewThread` for file comments) sent through
+`gh api graphql`. Needs https://cli.github.com and `gh auth login`.
+
 ==============================================================================
 LUA API                                                           *remark-api*
 
