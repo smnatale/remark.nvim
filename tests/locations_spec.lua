@@ -16,10 +16,14 @@ local function lines_of(c)
   return { c.start_line, c.end_line }
 end
 
-test("path is relative to cwd", function()
+test("path is stored absolute and shown relative to cwd", function()
   h.reset()
+  local locations = require("remark.locations")
   local bufnr = h.edit("lua/cart.lua", { "x" })
-  eq(require("remark.locations").path(bufnr), "lua/cart.lua")
+  local path = locations.path(bufnr)
+  eq(path, vim.api.nvim_buf_get_name(bufnr))
+  eq(locations.display(path), "lua/cart.lua")
+  eq(locations.label({ path = path, start_line = 1, end_line = 1 }), "lua/cart.lua:1")
 end)
 
 test("path keeps non-file buffer names", function()

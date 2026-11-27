@@ -98,7 +98,7 @@ function M.review()
   for _, c in ipairs(M.comments()) do
     table.insert(comments, {
       id = c.id,
-      path = c.path,
+      path = locations.display(c.path),
       start_line = c.start_line,
       end_line = c.end_line,
       text = c.text,
@@ -147,7 +147,7 @@ function M.jump(c)
   if c.bufnr and vim.api.nvim_buf_is_valid(c.bufnr) then
     vim.api.nvim_set_current_buf(c.bufnr)
   else
-    vim.cmd.edit(vim.fn.fnameescape(c.path))
+    vim.cmd.edit(vim.fn.fnameescape(locations.display(c.path)))
   end
   if c.start_line then
     local line = math.min(c.start_line, vim.api.nvim_buf_line_count(0))
