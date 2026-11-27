@@ -1,12 +1,21 @@
 # remark.nvim
 
-Leave comments on code while you review it, then compile them into one document to paste into Claude Code, ChatGPT, Cursor or whatever you use.
+Leave comments on code while you review it, then hand them all to your AI assistant or GitHub in one go.
 
-It doesn't care how you review. Use diffview.nvim, zdiff.nvim, plain buffers, anything. No git, no external services, no dependencies.
+## Features
 
-## Install
+- **Review your way** - works with any diff plugin or plain buffers, no git needed
+- **Line, range and file comments** - from normal mode, visual mode or `:RemarkComment!`
+- **Comments follow your edits** - line numbers stay right as the code changes, and files are never modified
+- **One command to export** - `:RemarkDone` copies everything, w/ code snippets, ready to paste into Claude Code, ChatGPT, Cursor etc
+- **GitHub reviews** - `:RemarkExport github` turns your comments into a pending review on the PR
 
-Requires Neovim >= 0.10.
+## Requirements
+
+- Neovim >= 0.10
+- Optional: [GitHub CLI](https://cli.github.com) for `:RemarkExport github`
+
+## Installation
 
 ```lua
 -- vim.pack
@@ -16,19 +25,18 @@ vim.pack.add({ "https://github.com/smnatale/remark.nvim" })
 { "smnatale/remark.nvim", opts = {} }
 ```
 
-`setup()` is optional, see [config](#config).
+`setup()` is optional.
 
-## Usage
+## Quick start
 
 ```vim
-:RemarkStart          " start a review (optional, commenting starts one)
 :RemarkComment        " comment on the current line
 :'<,'>RemarkComment   " comment on the selected lines
 :RemarkComment!       " comment on the whole file
-:RemarkDone           " copy all comments to the clipboard
+:RemarkDone           " copy the review to the clipboard
 ```
 
-Then paste into your AI assistant. You get something like this:
+Paste it wherever you like:
 
 ````text
 Review Comments
@@ -45,43 +53,37 @@ end
 
 Comment:
 Should we account for items that don't have a price?
-
----
-
-File: lua/api.lua
-
-File-level comment:
-I think we should reconsider the structure of this module.
 ````
 
-Want to check it first? `:RemarkView` opens the same thing in a scratch buffer.
-
-Comments aren't cleared after `:RemarkDone`, so you can keep going and export again. Use `:RemarkClear` when you're done with them. Line numbers follow your edits, and source files are never touched.
-
-| Command | |
-| --- | --- |
-| `:RemarkStart` | Start a new review, asks before throwing away existing comments |
-| `:RemarkClear` | Clear all comments, asks first |
-| `:[range]RemarkComment[!]` | Comment on the line, range or selection. `!` for the whole file |
-| `:RemarkComments` | Pick a comment and jump to it |
-| `:RemarkEdit` | Edit the comment under the cursor, or pick one |
-| `:RemarkDelete` | Delete the comment under the cursor, or pick one |
-| `:RemarkDone` | Copy the review to the clipboard |
-| `:RemarkView` | Open the review in a scratch buffer |
-| `:RemarkExport [name]` | Export w/ the named exporter |
-
-Mappings I use:
+Suggested mappings:
 
 ```lua
 vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")
 vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
 vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
-vim.keymap.set("n", "<leader>rv", "<cmd>RemarkView<cr>")
 ```
 
-## Config
+## Commands
 
-Defaults:
+| Command | |
+| --- | --- |
+| `:[range]RemarkComment[!]` | Comment on the line, range or selection. `!` for the whole file |
+| `:RemarkComments` | Pick a comment and jump to it |
+| `:RemarkEdit` / `:RemarkDelete` | Edit or delete the comment under the cursor, or pick one |
+| `:RemarkDone` | Copy the review to the clipboard |
+| `:RemarkView` | Open the review in a scratch buffer |
+| `:RemarkExport [name]` | Export w/ `clipboard`, `buffer`, `github` or your own |
+| `:RemarkStart` / `:RemarkClear` | Start fresh or clear all comments, both ask first |
+
+Comments stick around after exporting, so you can keep going and export again.
+
+## GitHub
+
+Check out the PR's branch, comment as usual, then `:RemarkExport github`. It copies a `gh` command, run it and your comments land on the PR as a **pending review** for you to check and submit.
+
+Comments on changed lines go inline and file comments become file level comments. Anything GitHub won't take inline goes in the review body, so nothing gets lost. See `:h remark-github`.
+
+## Options
 
 ```lua
 require("remark").setup({
@@ -92,40 +94,13 @@ require("remark").setup({
 })
 ```
 
-## GitHub
+Want to send reviews somewhere else? Add your own exporter, see `:h remark-exporters`.
 
-Reviewing a PR? Check out its branch, leave your comments as usual, then:
+## Recommended
 
-```vim
-:RemarkExport github
-```
+remark.nvim doesn't do diffs itself. Use a diff plugin to find what changed, then comment in the actual file (the working tree side of a split diff, or jump to the source line):
 
-This copies a `gh` command to your clipboard. Run it and your comments land on the PR as a **pending review**, so nothing is posted until you check it on GitHub and hit submit.
-
-- Comments on changed lines go inline, ranges included
-- File comments (`:RemarkComment!`) become file level comments
-- Anything GitHub won't take inline (lines outside the diff, files the PR doesn't touch) goes in the review body so nothing gets lost
-- You get a warning if your local branch or files don't match the PR, since line numbers come from your local copy
-
-Needs the [GitHub CLI](https://cli.github.com) and a PR open for the current branch.
-
-## Exporters
-
-`clipboard` (what `:RemarkDone` uses), `buffer` (what `:RemarkView` uses) and `github` are built in. You can add your own, it gets the whole review:
-
-```lua
-require("remark").register_exporter("file", function(review)
-  -- review = { id, created_at, comments = { { path, start_line, end_line, text, code }, ... } }
-  local lines = require("remark.exporters.text").format(review.comments, { snippets = true })
-  vim.fn.writefile(lines, "review.md")
-end)
-```
-
-Then `:RemarkExport file`. See `:h remark-exporters` for the details.
-
-## Development
-
-```sh
-make test
-make lint
-```
+- [zdiff.nvim](https://github.com/martindur/zdiff.nvim) - every changed file in one buffer, like Zed's multi-buffer diff. `<CR>` jumps to the source line to comment on
+- [codediff.nvim](https://github.com/esmuellert/codediff.nvim) - VSCode style side by side diffs
+- [diffview.nvim](https://github.com/sindrets/diffview.nvim) - cycle through diffs for any git rev
+- [GitHub CLI](https://cli.github.com) - `gh pr checkout 123` to grab a PR, and needed for `:RemarkExport github`
