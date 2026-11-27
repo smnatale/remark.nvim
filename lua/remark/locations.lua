@@ -49,6 +49,32 @@ local function loaded(bufnr)
   return bufnr ~= nil and vim.api.nvim_buf_is_loaded(bufnr)
 end
 
+-- the sign mark ends on the last line so the sign doesn't spill onto the next one,
+-- it's redrawn from the tracking mark after edits since it can't follow deletes itself
+local function draw_sign(comment)
+  local cfg = require("remark.config").options
+  if not cfg.signs then
+    return
+  end
+  comment.sign_mark = vim.api.nvim_buf_set_extmark(comment.bufnr, M.ns, comment.start_line - 1, 0, {
+    id = comment.sign_mark,
+    end_row = comment.end_line - 1,
+    end_col = 0,
+    invalidate = true,
+    sign_text = cfg.sign_text,
+    sign_hl_group = "RemarkSign",
+  })
+end
+
+local function del_sign(comment)
+  if comment.sign_mark then
+    vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.sign_mark)
+    comment.sign_mark = nil
+  end
+end
+
+-- the tracking mark ends at the start of the line after the range, so deleting the
+-- range's last line pulls the end up instead of onto the next line
 function M.attach(comment, bufnr)
   if not comment.start_line or not loaded(bufnr) then
     return
@@ -57,39 +83,37 @@ function M.attach(comment, bufnr)
     return
   end
   comment.bufnr = bufnr
-  local opts = {
-    end_row = comment.end_line - 1,
+  comment.mark = vim.api.nvim_buf_set_extmark(bufnr, M.ns, comment.start_line - 1, 0, {
+    end_row = comment.end_line,
     end_col = 0,
-    end_right_gravity = true,
+    end_right_gravity = false,
     invalidate = true,
-  }
-  local cfg = require("remark.config").options
-  if cfg.signs then
-    opts.sign_text = cfg.sign_text
-    opts.sign_hl_group = "RemarkSign"
-  end
-  comment.mark = vim.api.nvim_buf_set_extmark(bufnr, M.ns, comment.start_line - 1, 0, opts)
+  })
+  draw_sign(comment)
 end
 
 function M.detach(comment)
   if comment.mark and loaded(comment.bufnr) then
     vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.mark)
+    del_sign(comment)
   end
-  comment.bufnr, comment.mark = nil, nil
+  comment.bufnr, comment.mark, comment.sign_mark = nil, nil, nil
 end
 
 -- pulls current line numbers from the extmark, keeps the last known ones if it's gone
+-- returns true when they were updated
 function M.refresh(comment)
   if not (comment.mark and loaded(comment.bufnr)) then
-    return
+    return false
   end
   local pos =
     vim.api.nvim_buf_get_extmark_by_id(comment.bufnr, M.ns, comment.mark, { details = true })
   if not pos[1] or pos[3].invalid then
-    return
+    return false
   end
   comment.start_line = pos[1] + 1
-  comment.end_line = pos[3].end_row + 1
+  comment.end_line = math.max(pos[3].end_row, comment.start_line)
+  return true
 end
 
 function M.read_lines(comment)
@@ -118,7 +142,18 @@ vim.api.nvim_create_autocmd("BufUnload", {
     for _, c in ipairs(require("remark.session").all()) do
       if c.bufnr == args.buf then
         M.refresh(c)
-        c.bufnr, c.mark = nil, nil
+        c.bufnr, c.mark, c.sign_mark = nil, nil, nil
+      end
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
+  group = group,
+  callback = function(args)
+    for _, c in ipairs(require("remark.session").all()) do
+      if c.bufnr == args.buf and M.refresh(c) then
+        draw_sign(c)
       end
     end
   end,

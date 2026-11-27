@@ -70,6 +70,23 @@ test("ignores lines added right below the range", function()
   eq(lines_of(c), { 2, 3 })
 end)
 
+test("shrinks when the last line of the range is deleted", function()
+  h.reset()
+  local c = tracked({ "1", "2", "3", "4", "5" }, 2, 4)
+  vim.api.nvim_win_set_cursor(0, { 4, 0 })
+  vim.cmd("normal! dd")
+  eq(lines_of(c), { 2, 3 })
+  eq(require("remark.locations").read_lines(c), { "2", "3" })
+end)
+
+test("shrinks when the last line of the buffer is deleted", function()
+  h.reset()
+  local c = tracked({ "1", "2", "3" }, 2, 3)
+  vim.api.nvim_win_set_cursor(0, { 3, 0 })
+  vim.cmd("normal! dd")
+  eq(lines_of(c), { 2, 2 })
+end)
+
 test("single empty line moves w/ lines inserted above", function()
   h.reset()
   local c = tracked({ "1", "", "3" }, 2, 2)
@@ -108,14 +125,40 @@ test("detach removes the extmark", function()
   eq(#vim.api.nvim_buf_get_extmarks(bufnr, locations.ns, 0, -1, {}), 0)
 end)
 
+-- { start_row, end_row, sign_text } of every sign that's drawn, invalid marks are hidden
+local function signs(bufnr)
+  local ns = require("remark.locations").ns
+  local out = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, { details = true })) do
+    if m[4].sign_text and not m[4].invalid then
+      table.insert(out, { m[2], m[4].end_row, m[4].sign_text })
+    end
+  end
+  return out
+end
+
 test("signs cover exactly the commented lines", function()
   h.reset()
-  local locations = require("remark.locations")
   local _, bufnr = tracked({ "1", "2", "3", "4" }, 2, 3)
-  local marks = vim.api.nvim_buf_get_extmarks(bufnr, locations.ns, 0, -1, { details = true })
-  eq(#marks, 1)
   -- nvim pads sign text to 2 cells
-  eq({ marks[1][2], marks[1][4].end_row, marks[1][4].sign_text }, { 1, 2, "▎ " })
+  eq(signs(bufnr), { { 1, 2, "▎ " } })
+end)
+
+test("signs follow the range after deleting its last line", function()
+  h.reset()
+  local _, bufnr = tracked({ "1", "2", "3", "4", "5" }, 2, 4)
+  vim.api.nvim_win_set_cursor(0, { 4, 0 })
+  vim.cmd("normal! dd")
+  vim.api.nvim_exec_autocmds("TextChanged", { buffer = bufnr })
+  eq(signs(bufnr), { { 1, 2, "▎ " } })
+end)
+
+test("signs go away when the whole range is deleted", function()
+  h.reset()
+  local _, bufnr = tracked({ "1", "2", "3", "4" }, 2, 3)
+  vim.api.nvim_buf_set_lines(bufnr, 1, 3, false, {})
+  vim.api.nvim_exec_autocmds("TextChanged", { buffer = bufnr })
+  eq(signs(bufnr), {})
 end)
 
 test("no signs when disabled", function()
@@ -131,7 +174,7 @@ test("read_lines from the buffer or disk", function()
   h.reset()
   local locations = require("remark.locations")
   local c = tracked({ "1", "2", "3" }, 2, 3)
-  vim.api.nvim_buf_set_lines(0, 1, 2, false, { "unsaved" })
+  vim.api.nvim_buf_set_text(0, 1, 0, 1, 1, { "unsaved" })
   eq(locations.read_lines(c), { "unsaved", "3" })
   vim.cmd("bwipeout!")
   eq(locations.read_lines(c), { "2", "3" })
