@@ -3,6 +3,11 @@ if vim.g.loaded_remark then
 end
 vim.g.loaded_remark = true
 
+if vim.fn.has("nvim-0.12") == 0 then
+  vim.notify("remark.nvim needs Neovim >= 0.12", vim.log.levels.ERROR)
+  return
+end
+
 vim.api.nvim_set_hl(0, "RemarkSign", { link = "DiagnosticInfo", default = true })
 
 local function command(name, fn, opts)

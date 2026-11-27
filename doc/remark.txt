@@ -20,7 +20,7 @@ document to paste into an AI assistant.
 Comments live in memory for the current Neovim instance. Source files are
 never modified. Line numbers follow your edits via extmarks.
 
-Requires Neovim >= 0.10. No dependencies, the GitHub exporter needs `gh`.
+Requires Neovim >= 0.12. No dependencies, the GitHub exporter needs `gh`.
 
 ==============================================================================
 SETUP                                                           *remark-setup*

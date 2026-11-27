@@ -12,7 +12,7 @@ Leave comments on code while you review it, then hand them all to your AI assist
 
 ## Requirements
 
-- Neovim >= 0.10
+- Neovim >= 0.12
 - Optional: [GitHub CLI](https://cli.github.com) for `:RemarkExport github`
 
 ## Installation
