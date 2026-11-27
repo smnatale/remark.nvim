@@ -1,0 +1,25 @@
+name: Feature request
+description: Suggest an idea
+title: "feature: "
+labels: [enhancement]
+body:
+  - type: checkboxes
+    attributes:
+      label: Checks
+      options:
+        - label: I've searched the [existing issues](https://github.com/smnatale/remark.nvim/issues)
+          required: true
+  - type: textarea
+    attributes:
+      label: What would you like?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Why?
+      description: What are you trying to do, and how do you do it today?
+      placeholder: When I review PRs I...
+  - type: textarea
+    attributes:
+      label: Anything else?
+      description: Alternatives you've tried, examples from other plugins etc

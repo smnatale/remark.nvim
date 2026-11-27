@@ -1,0 +1,68 @@
+name: Bug report
+description: Something isn't working
+title: "bug: "
+labels: [bug]
+body:
+  - type: checkboxes
+    attributes:
+      label: Checks
+      options:
+        - label: I've searched the [existing issues](https://github.com/smnatale/remark.nvim/issues)
+          required: true
+        - label: I've read `:h remark`
+          required: true
+  - type: input
+    attributes:
+      label: Neovim version (`nvim -v`)
+      placeholder: NVIM v0.12.6
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Operating system
+      placeholder: macOS 26
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include any errors you see, `:messages` helps
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. nvim -u repro.lua lua/cart.lua
+        2. :3RemarkComment
+        3. :RemarkDone
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Diff or review plugin
+      description: If you were using one (zdiff.nvim, codediff.nvim, diffview.nvim etc), which one and how
+  - type: textarea
+    attributes:
+      label: repro.lua
+      description: Minimal config that reproduces it. Save as `repro.lua` and run `nvim -u repro.lua`
+      render: lua
+      value: |
+        local root = vim.fn.fnamemodify("./.repro", ":p")
+        for _, name in ipairs({ "config", "data", "state", "cache" }) do
+          vim.env[("XDG_%s_HOME"):format(name:upper())] = root .. "/" .. name
+        end
+
+        vim.pack.add({ "https://github.com/smnatale/remark.nvim" })
+        require("remark").setup({
+          -- your options
+        })
+
+        -- add any other plugins or mappings needed to reproduce
+    validations:
+      required: true

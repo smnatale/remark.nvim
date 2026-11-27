@@ -1,0 +1,33 @@
+name: Exporter request
+description: Send reviews somewhere new (GitLab, Bitbucket etc)
+title: "exporter: "
+labels: [exporter]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If there's already an issue for your exporter, give it a 👍 instead. That's how I gauge demand.
+  - type: dropdown
+    attributes:
+      label: Where to?
+      options:
+        - GitLab
+        - Bitbucket
+        - Gitea / Forgejo
+        - Other
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: If other, what?
+  - type: textarea
+    attributes:
+      label: How would you use it?
+      description: What should end up where? Merge request comments, a draft review, a file etc
+    validations:
+      required: true
+  - type: checkboxes
+    attributes:
+      label: Help
+      options:
+        - label: I'd be up for testing it or opening a PR
