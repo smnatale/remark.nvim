@@ -96,6 +96,10 @@ require("remark").setup({
 
 Want to send reviews somewhere else? Add your own exporter, see `:h remark-exporters`.
 
+## Roadmap
+
+- **GitLab** - I don't use it myself, but happy to build it if there's enough demand. Give the [exporter request](https://github.com/smnatale/remark.nvim/issues/new?template=exporter_request.yml) a 👍 or open one
+
 ## Recommended
 
 remark.nvim doesn't do diffs itself. Use a diff plugin to find what changed, then comment in the actual file (the working tree side of a split diff, or jump to the source line):
