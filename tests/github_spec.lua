@@ -2,6 +2,16 @@ local h = require("tests.helpers")
 local test, eq = h.test, h.eq
 local github = require("remark.exporters.github")
 
+-- don't depend on gh being installed wherever the tests run
+local gh_installed = true
+local executable = vim.fn.executable
+vim.fn.executable = function(name)
+  if name == "gh" then
+    return gh_installed and 1 or 0
+  end
+  return executable(name)
+end
+
 local diff = table.concat({
   "diff --git a/lua/cart.lua b/lua/cart.lua",
   "index 1111111..2222222 100644",
@@ -250,6 +260,19 @@ test("export doesn't warn when in sync", function()
   for _, n in ipairs(h.notes) do
     assert(n.level ~= vim.log.levels.WARN, n.msg)
   end
+end)
+
+test("export w/o gh", function()
+  in_repo()
+  gh_installed = false
+  h.edit("lua/cart.lua", { "x" })
+  add("1", "hm")
+  vim.cmd("RemarkExport github")
+  gh_installed = true
+  eq(
+    h.notes[#h.notes].msg,
+    "remark: github export failed: gh isn't installed, see https://cli.github.com"
+  )
 end)
 
 test("export w/o a pr", function()
