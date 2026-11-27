@@ -2,16 +2,22 @@ local M = {}
 
 M.ns = vim.api.nvim_create_namespace("remark")
 
+-- absolute, so remarks still point at the right file after a :cd
 function M.path(bufnr)
   local name = vim.api.nvim_buf_get_name(bufnr)
   if name == "" then
     return nil
   end
-  -- non-file buffers (diffview://, fugitive:// etc) keep their full name
-  if name:match("^%a[%w+.-]*://") then
-    return name
+  return name
+end
+
+-- relative to the current cwd for showing and exporting
+-- non-file buffers (diffview://, fugitive:// etc) keep their full name
+function M.display(path)
+  if path:match("^%a[%w+.-]*://") then
+    return path
   end
-  return vim.fn.fnamemodify(name, ":.")
+  return vim.fn.fnamemodify(path, ":.")
 end
 
 function M.capture(bufnr, line1, line2)
@@ -29,13 +35,14 @@ function M.capture(bufnr, line1, line2)
 end
 
 function M.label(comment)
+  local path = M.display(comment.path)
   if not comment.start_line then
-    return comment.path
+    return path
   end
   if comment.start_line == comment.end_line then
-    return string.format("%s:%d", comment.path, comment.start_line)
+    return string.format("%s:%d", path, comment.start_line)
   end
-  return string.format("%s:%d-%d", comment.path, comment.start_line, comment.end_line)
+  return string.format("%s:%d-%d", path, comment.start_line, comment.end_line)
 end
 
 local function loaded(bufnr)
