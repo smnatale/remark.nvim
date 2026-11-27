@@ -103,4 +103,5 @@ remark.nvim doesn't do diffs itself. Use a diff plugin to find what changed, the
 - [zdiff.nvim](https://github.com/martindur/zdiff.nvim) - every changed file in one buffer, like Zed's multi-buffer diff. `<CR>` jumps to the source line to comment on
 - [codediff.nvim](https://github.com/esmuellert/codediff.nvim) - VSCode style side by side diffs
 - [diffview.nvim](https://github.com/sindrets/diffview.nvim) - cycle through diffs for any git rev
+- [gitsigns.nvim](https://github.com/lewis6991/gitsigns.nvim) - jump between hunks (`:Gitsigns nav_hunk next`) and preview them right in the file, so you can comment as you go
 - [GitHub CLI](https://cli.github.com) - `gh pr checkout 123` to grab a PR, and needed for `:RemarkExport github`
