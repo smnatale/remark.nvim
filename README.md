@@ -127,3 +127,5 @@ Set `github = { mode = "run" }` to create the review directly instead of copying
 | `:RemarkStart` / `:RemarkClear` | Start fresh or clear all comments, both ask first |
 
 Comments stick around after exporting, so you can keep going and export again.
+
+Clipboard or GitHub export not working? Run `:checkhealth remark`.
