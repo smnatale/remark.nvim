@@ -104,6 +104,9 @@ Want to send reviews somewhere else? Add your own exporter, see `:h remark-expor
 
 remark.nvim doesn't do diffs itself. Use a diff plugin to find what changed, then comment in the actual file (the working tree side of a split diff, or jump to the source line):
 
+> [!WARNING]
+> You can't comment in the diff view itself (zdiff's multi-buffer, diffview's old side, fugitive blobs etc). Those lines don't map to real file lines, so remark refuses and asks you to jump to the source line first.
+
 - [zdiff.nvim](https://github.com/martindur/zdiff.nvim) - every changed file in one buffer, like Zed's multi-buffer diff. `<CR>` jumps to the source line to comment on
 - [codediff.nvim](https://github.com/esmuellert/codediff.nvim) - VSCode style side by side diffs
 - [diffview.nvim](https://github.com/sindrets/diffview.nvim) - cycle through diffs for any git rev

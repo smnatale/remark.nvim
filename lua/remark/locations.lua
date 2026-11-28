@@ -25,6 +25,10 @@ function M.capture(bufnr, line1, line2)
   if not path then
     return nil, "buffer has no name"
   end
+  -- diff views, scratch buffers etc. don't map to real file lines, so the remark would drift
+  if vim.bo[bufnr].buftype ~= "" then
+    return nil, "not a file buffer, jump to the source line first"
+  end
   if not line1 then
     return { path = path, bufnr = bufnr }
   end

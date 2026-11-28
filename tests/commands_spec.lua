@@ -48,6 +48,16 @@ test("can't comment on an unnamed buffer", function()
   eq(h.notes[1].msg, "remark: can't comment here, buffer has no name")
 end)
 
+test("can't comment on a non-file buffer", function()
+  h.reset()
+  h.answer("x")
+  vim.api.nvim_buf_set_name(0, "zdiff://uncommitted/abc123")
+  vim.bo.buftype = "nofile"
+  vim.cmd("RemarkComment")
+  eq(texts(), {})
+  eq(h.notes[1].msg, "remark: can't comment here, not a file buffer, jump to the source line first")
+end)
+
 test("done copies the review and opens nothing", function()
   h.reset()
   h.answer("hmm")
