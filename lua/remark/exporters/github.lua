@@ -266,9 +266,17 @@ local function create(pr, plan, request)
   local out = gh({ "api", "graphql", "--input", "-" }, vim.json.encode(request))
   local ok, res = pcall(vim.json.decode, out)
   local url = ok and vim.tbl_get(res, "data", "review", "pullRequestReview", "url")
-  require("remark.ui").notify(
+  local ui = require("remark.ui")
+  ui.notify(
     string.format("created pending review for #%d (%s): %s", pr.number, counts(plan), url or pr.url)
   )
+  if require("remark.config").options.github.open then
+    -- the files tab is where the pending comments show and the review gets submitted
+    local _, err = vim.ui.open(pr.url .. "/files")
+    if err then
+      ui.notify("couldn't open the pr: " .. err, vim.log.levels.WARN)
+    end
+  end
 end
 
 local function run(pr, plan, request, warnings)

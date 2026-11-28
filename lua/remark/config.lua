@@ -10,6 +10,8 @@ M.defaults = {
   github = {
     -- "copy" copies the gh command, "run" runs it to create the pending review
     mode = "copy",
+    -- w/ mode = "run", open the pr's files tab in the browser to submit the review
+    open = false,
   },
 }
 

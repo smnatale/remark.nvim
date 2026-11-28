@@ -301,6 +301,49 @@ test("run mode creates the pending review", function()
   )
 end)
 
+-- runs an in sync run mode export, returns what vim.ui.open got
+local function export_opening(github_opts, open_err)
+  local ctx = in_repo()
+  require("remark").setup({ github = github_opts })
+  stub(ctx, {
+    ["git rev-parse HEAD"] = "abc\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = "",
+    [graphql] = created,
+  })
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  local opened = {}
+  local ui_open = vim.ui.open
+  vim.ui.open = function(url)
+    table.insert(opened, url)
+    return nil, open_err
+  end
+  vim.cmd("RemarkExport github")
+  vim.ui.open = ui_open
+  return opened
+end
+
+test("run mode doesn't open the pr by default", function()
+  eq(export_opening({ mode = "run" }), {})
+end)
+
+test("run mode opens the pr's files tab w/ open", function()
+  eq(export_opening({ mode = "run", open = true }), { "https://github.com/o/r/pull/30/files" })
+  eq(h.notes[#h.notes].msg:match("^remark: created"), "remark: created")
+end)
+
+test("run mode warns when the pr can't be opened", function()
+  export_opening({ mode = "run", open = true }, "no handler found")
+  eq(h.notes[#h.notes], {
+    msg = "remark: couldn't open the pr: no handler found",
+    level = vim.log.levels.WARN,
+  })
+end)
+
+test("copy mode ignores open", function()
+  eq(export_opening({ mode = "copy", open = true }), {})
+end)
+
 local function drifted(ctx)
   return {
     ["git rev-parse HEAD"] = "def\n",
