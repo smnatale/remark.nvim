@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.3.0](https://github.com/smnatale/remark.nvim/compare/v0.2.0...v0.3.0) (2026-11-28)
+
+
+### Features
+
+* add github.mode to create the pending review directly ([#14](https://github.com/smnatale/remark.nvim/issues/14)) ([e7b9941](https://github.com/smnatale/remark.nvim/commit/e7b99416eaffcea6e58101dd8cf77f23d5e4a753))
+* open the pr after creating the review w/ github.open ([#16](https://github.com/smnatale/remark.nvim/issues/16)) ([d839bfe](https://github.com/smnatale/remark.nvim/commit/d839bfedc64d457f8d3f70bae0914dc0dfe0364c))
+
 ## [0.2.0](https://github.com/smnatale/remark.nvim/compare/v0.1.2...v0.2.0) (2026-11-28)
 
 
