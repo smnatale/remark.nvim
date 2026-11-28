@@ -348,6 +348,44 @@ test("run mode reports gh errors after confirming", function()
   })
 end)
 
+test("run yields inside a coroutine instead of blocking", function()
+  h.reset()
+  local mod = require("remark.exporters.github")
+  local out, err, _
+  local co = coroutine.create(function()
+    out = mod.run({ "sh", "-c", "sleep 0.1; echo hi" })
+    _, err = mod.run({ "false" })
+  end)
+  coroutine.resume(co)
+  eq(coroutine.status(co), "suspended")
+  assert(vim.wait(2000, function()
+    return coroutine.status(co) == "dead"
+  end))
+  eq({ out, err }, { "hi\n", "exited w/ 1" })
+end)
+
+test("run mode waits for pickers that answer later", function()
+  local ctx = in_repo()
+  run_mode()
+  local mod = stub(ctx, drifted(ctx))
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  vim.ui.select = function(items, _, cb)
+    vim.schedule(function()
+      cb(items[1])
+    end)
+  end
+  vim.cmd("RemarkExport github")
+  eq(mod.stdin[graphql], nil)
+  assert(vim.wait(1000, function()
+    return mod.stdin[graphql] ~= nil
+  end))
+  eq(
+    h.notes[#h.notes].msg,
+    "remark: created pending review for #30 (1 inline, 0 file, 0 in the body): " .. review_url
+  )
+end)
+
 test("export w/ an unknown mode", function()
   local ctx = in_repo()
   require("remark").setup({ github = { mode = "execute" } })
