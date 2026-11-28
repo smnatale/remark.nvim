@@ -8,7 +8,8 @@ CONTENTS                                                     *remark-contents*
   3. Commands .......................................... |remark-commands|
   4. Exporters ......................................... |remark-exporters|
   5. GitHub ............................................ |remark-github|
-  6. Lua API ........................................... |remark-api|
+  6. Health ............................................ |remark-health|
+  7. Lua API ........................................... |remark-api|
 
 ==============================================================================
 INTRO                                                           *remark-intro*
@@ -133,6 +134,17 @@ browser afterwards, ready to submit.
 The command is a single GraphQL request (`addPullRequestReview` w/o an event,
 plus `addPullRequestReviewThread` for file comments) sent through
 `gh api graphql`. Needs https://cli.github.com and `gh auth login`.
+
+==============================================================================
+HEALTH                                                         *remark-health*
+
+`:checkhealth remark` checks:
+
+- Neovim >= 0.12
+- a clipboard provider, w/o one |:RemarkDone| copies to the unnamed register
+- the `open` and `github.mode` options are valid
+- `gh` is installed and `gh auth status` passes, only needed for
+  |remark-github| so these are warnings
 
 ==============================================================================
 LUA API                                                           *remark-api*
