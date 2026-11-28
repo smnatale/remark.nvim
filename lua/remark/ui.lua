@@ -30,7 +30,7 @@ function M.comment(opts)
     return notify("can't comment here, " .. err, vim.log.levels.WARN)
   end
 
-  vim.ui.input({ prompt = "Remark (" .. locations.label(loc) .. "): " }, function(text)
+  vim.ui.input({ prompt = "Remark (" .. locations.label(loc, true) .. "): " }, function(text)
     if not text or vim.trim(text) == "" then
       return
     end
@@ -161,7 +161,7 @@ end
 
 function M.edit()
   pick("Edit remark", function(c)
-    local prompt = "Remark (" .. locations.label(c) .. "): "
+    local prompt = "Remark (" .. locations.label(c, true) .. "): "
     vim.ui.input({ prompt = prompt, default = c.text }, function(text)
       if text and vim.trim(text) ~= "" then
         session.update(c.id, text)

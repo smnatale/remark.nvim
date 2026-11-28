@@ -26,6 +26,18 @@ test("path is stored absolute and shown relative to cwd", function()
   eq(locations.label({ path = path, start_line = 1, end_line = 1 }), "lua/cart.lua:1")
 end)
 
+test("short label drops the directories", function()
+  local label = require("remark.locations").label
+  local path = vim.fn.getcwd() .. "/lua/remark/cart.lua"
+  eq(label({ path = path, start_line = 3, end_line = 3 }, true), "cart.lua:3")
+  eq(label({ path = path, start_line = 3, end_line = 7 }, true), "cart.lua:3-7")
+  eq(label({ path = path }, true), "cart.lua")
+  eq(
+    label({ path = "diffview:///repo/.git/abc/lua/cart.lua", start_line = 2, end_line = 2 }, true),
+    "cart.lua:2"
+  )
+end)
+
 test("path keeps non-file buffer names", function()
   h.reset()
   local bufnr = vim.api.nvim_create_buf(true, true)
