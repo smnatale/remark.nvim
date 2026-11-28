@@ -2,6 +2,8 @@
 
 Leave comments on code while you review it, then hand them all to your AI assistant or GitHub in one go.
 
+<img width="800" height="665" alt="Screen Recording 2026-11-28 at 11 25 31" src="https://github.com/user-attachments/assets/54fc9edd-ddc5-47f4-89f5-7186acaaaf27" />
+
 ## Features
 
 - **Review your way** - works with any diff plugin or plain buffers, no git needed
