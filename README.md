@@ -109,7 +109,10 @@ require("remark").setup({
   snippets = true, -- include the commented code
   signs = true,
   sign_text = "▎",
-  github = { mode = "copy" }, -- "run" creates the pending review w/o copy-pasting
+  github = {
+    mode = "copy", -- "run" creates the pending review w/o copy-pasting
+    open = false, -- w/ "run", open the PR in the browser to submit the review
+  },
 })
 ```
 

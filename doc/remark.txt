@@ -37,6 +37,8 @@ Calling setup is optional. Defaults: >lua
       github = {
         -- "copy" copies the gh command, "run" runs it, see |remark-github|
         mode = "copy",
+        -- w/ mode = "run", open the PR in the browser to submit the review
+        open = false,
       },
     })
 <
@@ -125,7 +127,8 @@ the PR's head commit or a commented file has uncommitted changes.
 With `github = { mode = "run" }` remark runs the command itself and shows the
 review's URL. If any of the warnings above apply, it asks before running.
 GitHub allows one pending review per PR, so submit or delete the last one
-before running it again.
+before running it again. Add `open = true` to open the PR's files tab in the
+browser afterwards, ready to submit.
 
 The command is a single GraphQL request (`addPullRequestReview` w/o an event,
 plus `addPullRequestReviewThread` for file comments) sent through
