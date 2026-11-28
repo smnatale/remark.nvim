@@ -98,7 +98,7 @@ Want to send reviews somewhere else? Add your own exporter, see `:h remark-expor
 
 ## Roadmap
 
-- **GitLab** - I don't use it myself, but happy to build it if there's enough demand. Give the [exporter request](https://github.com/smnatale/remark.nvim/issues/new?template=exporter_request.yml) a 👍 or open one
+- **GitLab** - I don't use it myself, but happy to build it if there's enough demand. Give the [exporter request](https://github.com/smnatale/remark.nvim/issues/1) a 👍
 
 ## Recommended
 
