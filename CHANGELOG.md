@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/smnatale/remark.nvim/compare/v0.3.0...v0.4.0) (2026-11-28)
+
+
+### Features
+
+* add :checkhealth remark ([#17](https://github.com/smnatale/remark.nvim/issues/17)) ([b35cc09](https://github.com/smnatale/remark.nvim/commit/b35cc093483749b137b44f4742e40d2bb6efeee3))
+
 ## [0.3.0](https://github.com/smnatale/remark.nvim/compare/v0.2.0...v0.3.0) (2026-11-28)
 
 
