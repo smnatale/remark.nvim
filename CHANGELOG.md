@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/smnatale/remark.nvim/compare/v0.1.2...v0.2.0) (2026-11-28)
+
+
+### Features
+
+* show just the file name in remark prompts ([#8](https://github.com/smnatale/remark.nvim/issues/8)) ([7e30c4b](https://github.com/smnatale/remark.nvim/commit/7e30c4b8b838e9f34cb06afb0bd13d6136984ed6))
+
+
+### Bug Fixes
+
+* refuse remarks in non-file buffers like zdiff ([#10](https://github.com/smnatale/remark.nvim/issues/10)) ([c6012b2](https://github.com/smnatale/remark.nvim/commit/c6012b2a294002d35fd131d54695f13ae34bfff8))
+
 ## [0.1.2](https://github.com/smnatale/remark.nvim/compare/v0.1.1...v0.1.2) (2026-11-27)
 
 
