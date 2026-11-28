@@ -34,8 +34,9 @@ function M.capture(bufnr, line1, line2)
   return { path = path, start_line = line1, end_line = line2, bufnr = bufnr }
 end
 
-function M.label(comment)
-  local path = M.display(comment.path)
+-- short drops the directories, for prompts where the full path gets long
+function M.label(comment, short)
+  local path = short and vim.fn.fnamemodify(comment.path, ":t") or M.display(comment.path)
   if not comment.start_line then
     return path
   end
