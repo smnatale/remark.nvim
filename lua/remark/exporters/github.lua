@@ -40,14 +40,35 @@ local function realpath(path)
   return vim.uv.fs_realpath(path) or path
 end
 
--- swapped out in tests, returns stdout or nil + error
-function M.run(cmd)
-  local ok, res = pcall(function()
-    return vim.system(cmd, { text = true }):wait(15000)
-  end)
+local function failed(err)
+  require("remark.ui").notify("github export failed: " .. tostring(err), vim.log.levels.ERROR)
+end
+
+-- export runs in a coroutine so gh doesn't freeze the editor, errors end up here
+local function resume(co, ...)
+  local ok, err = coroutine.resume(co, ...)
   if not ok then
-    return nil, tostring(res)
+    failed(err)
   end
+end
+
+-- swapped out in tests, returns stdout or nil + error. Inside a coroutine it
+-- yields until the command exits instead of blocking
+function M.run(cmd, stdin)
+  local co, main = coroutine.running()
+  local async = co and not main
+  local on_exit = async
+      and function(res)
+        vim.schedule(function()
+          resume(co, res)
+        end)
+      end
+    or nil
+  local ok, proc = pcall(vim.system, cmd, { text = true, stdin = stdin, timeout = 15000 }, on_exit)
+  if not ok then
+    return nil, tostring(proc)
+  end
+  local res = async and coroutine.yield() or proc:wait()
   if res.code ~= 0 then
     local err = vim.trim(res.stderr or "")
     return nil, err ~= "" and err or ("exited w/ " .. res.code)
@@ -160,8 +181,8 @@ function M.command(request)
   return "gh api graphql --input - <<'REMARK_EOF'\n" .. vim.json.encode(request) .. "\nREMARK_EOF"
 end
 
-local function gh(args)
-  local out, err = M.run(vim.list_extend({ "gh" }, args))
+local function gh(args, stdin)
+  local out, err = M.run(vim.list_extend({ "gh" }, args), stdin)
   if not out then
     error(err, 0)
   end
@@ -170,12 +191,12 @@ end
 
 -- line numbers come from the local files, so they're only right if those match the pr
 local function check_drift(pr, root, plan)
-  local ui = require("remark.ui")
+  local warnings = {}
   local head = M.run({ "git", "rev-parse", "HEAD" })
   if head and vim.trim(head) ~= pr.headRefOid then
-    ui.notify(
-      string.format("local HEAD isn't #%d's head commit, line numbers might be off", pr.number),
-      vim.log.levels.WARN
+    table.insert(
+      warnings,
+      string.format("local HEAD isn't #%d's head commit, line numbers might be off", pr.number)
     )
   end
   local paths = {}
@@ -183,46 +204,108 @@ local function check_drift(pr, root, plan)
     paths[t.path] = true
   end
   if vim.tbl_isempty(paths) then
-    return
+    return warnings
   end
   local cmd =
     vim.list_extend({ "git", "-C", root, "status", "--porcelain", "--" }, vim.tbl_keys(paths))
   local status = M.run(cmd)
   if status and vim.trim(status) ~= "" then
-    ui.notify(
-      "commented files have uncommitted changes, line numbers might not match the pr",
-      vim.log.levels.WARN
+    table.insert(
+      warnings,
+      "commented files have uncommitted changes, line numbers might not match the pr"
     )
+  end
+  return warnings
+end
+
+local function counts(plan)
+  return string.format(
+    "%d inline, %d file, %d in the body",
+    #plan.threads,
+    #plan.files,
+    #plan.folded
+  )
+end
+
+local function copy(pr, plan, request, warnings)
+  local ui = require("remark.ui")
+  local where = ui.copy(M.command(request)) and "clipboard" or "unnamed register"
+  ui.notify(
+    string.format(
+      "copied gh command for #%d to the %s (%s), run it to create a pending review",
+      pr.number,
+      where,
+      counts(plan)
+    )
+  )
+  for _, w in ipairs(warnings) do
+    ui.notify(w, vim.log.levels.WARN)
   end
 end
 
+-- vim.ui.select that yields for pickers that answer later, the default one answers straight away
+local function select(items, opts)
+  local co = coroutine.running()
+  local answered, choice, waiting = false, nil, false
+  vim.ui.select(items, opts, function(c)
+    if waiting then
+      resume(co, c)
+    else
+      answered, choice = true, c
+    end
+  end)
+  if answered then
+    return choice
+  end
+  waiting = true
+  return coroutine.yield()
+end
+
+local function create(pr, plan, request)
+  require("remark.ui").notify(string.format("creating pending review for #%d...", pr.number))
+  local out = gh({ "api", "graphql", "--input", "-" }, vim.json.encode(request))
+  local ok, res = pcall(vim.json.decode, out)
+  local url = ok and vim.tbl_get(res, "data", "review", "pullRequestReview", "url")
+  require("remark.ui").notify(
+    string.format("created pending review for #%d (%s): %s", pr.number, counts(plan), url or pr.url)
+  )
+end
+
+local function run(pr, plan, request, warnings)
+  if #warnings > 0 then
+    local choice = select({ "Yes", "No" }, {
+      prompt = table.concat(warnings, ", ") .. ". Create the review anyway?",
+    })
+    if choice ~= "Yes" then
+      return
+    end
+  end
+  create(pr, plan, request)
+end
+
+local modes = { copy = copy, run = run }
+
 function M.export(review)
+  local mode = require("remark.config").options.github.mode
+  if not modes[mode] then
+    error(string.format("github.mode must be 'copy' or 'run', got '%s'", tostring(mode)), 0)
+  end
   if vim.fn.executable("gh") == 0 then
     error("gh isn't installed, see https://cli.github.com", 0)
   end
-  local pr = vim.json.decode(gh({ "pr", "view", "--json", "id,number,url,headRefOid" }))
-  local root = M.run({ "git", "rev-parse", "--show-toplevel" })
-  if not root then
-    error("not in a git repo", 0)
-  end
-  root = vim.trim(root)
-  local diff = gh({ "pr", "diff", "--color", "never" })
+  require("remark.ui").notify("fetching the pr from github...")
+  resume(coroutine.create(function()
+    local pr = vim.json.decode(gh({ "pr", "view", "--json", "id,number,url,headRefOid" }))
+    local root = M.run({ "git", "rev-parse", "--show-toplevel" })
+    if not root then
+      error("not in a git repo", 0)
+    end
+    root = vim.trim(root)
+    local diff = gh({ "pr", "diff", "--color", "never" })
 
-  local plan = M.plan(review, { root = root, diff = M.parse_diff(diff) })
-  local ui = require("remark.ui")
-  local where = ui.copy(M.command(M.request(pr, plan))) and "clipboard" or "unnamed register"
-  ui.notify(
-    string.format(
-      "copied gh command for #%d to the %s (%d inline, %d file, %d in the body), "
-        .. "run it to create a pending review",
-      pr.number,
-      where,
-      #plan.threads,
-      #plan.files,
-      #plan.folded
-    )
-  )
-  check_drift(pr, root, plan)
+    local plan = M.plan(review, { root = root, diff = M.parse_diff(diff) })
+    modes[mode](pr, plan, M.request(pr, plan), check_drift(pr, root, plan))
+  end))
 end
 
 return M

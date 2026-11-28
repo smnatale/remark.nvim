@@ -7,6 +7,10 @@ M.defaults = {
   snippets = true,
   signs = true,
   sign_text = "▎",
+  github = {
+    -- "copy" copies the gh command, "run" runs it to create the pending review
+    mode = "copy",
+  },
 }
 
 M.options = vim.deepcopy(M.defaults)
