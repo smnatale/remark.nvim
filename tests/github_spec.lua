@@ -188,8 +188,11 @@ local function stub(ctx, overrides)
     ["git rev-parse --show-toplevel"] = ctx.root .. "\n",
   }, overrides or {})
   local mod = require("remark.exporters.github")
-  mod.run = function(cmd)
-    local out = responses[table.concat(cmd, " ")]
+  mod.stdin = {}
+  mod.run = function(cmd, stdin)
+    local key = table.concat(cmd, " ")
+    mod.stdin[key] = stdin
+    local out = responses[key]
     if type(out) == "table" then
       return nil, out.err
     end
@@ -260,6 +263,102 @@ test("export doesn't warn when in sync", function()
   for _, n in ipairs(h.notes) do
     assert(n.level ~= vim.log.levels.WARN, n.msg)
   end
+end)
+
+local graphql = "gh api graphql --input -"
+local review_url = "https://github.com/o/r/pull/30#pullrequestreview-1"
+local created =
+  vim.json.encode({ data = { review = { pullRequestReview = { url = review_url } } } })
+
+local function run_mode()
+  require("remark").setup({ github = { mode = "run" } })
+end
+
+test("run mode creates the pending review", function()
+  local ctx = in_repo()
+  run_mode()
+  local mod = stub(ctx, {
+    ["git rev-parse HEAD"] = "abc\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = "",
+    [graphql] = created,
+  })
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  add("10", "off diff")
+  add("!", "file")
+  vim.cmd("RemarkExport github")
+  local req = vim.json.decode(mod.stdin[graphql])
+  eq(
+    req.variables.threads,
+    { { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "inline" } }
+  )
+  eq(req.variables.path1, "lua/cart.lua")
+  eq(h.clipboard, {})
+  eq(h.last_select, nil)
+  eq(
+    h.notes[#h.notes].msg,
+    "remark: created pending review for #30 (1 inline, 1 file, 1 in the body): " .. review_url
+  )
+end)
+
+local function drifted(ctx)
+  return {
+    ["git rev-parse HEAD"] = "def\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = "",
+    [graphql] = created,
+  }
+end
+
+test("run mode asks first when lines might not match the pr", function()
+  local ctx = in_repo()
+  run_mode()
+  local mod = stub(ctx, drifted(ctx))
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  h.pick(2)
+  vim.cmd("RemarkExport github")
+  eq(
+    h.last_select.opts.prompt,
+    "local HEAD isn't #30's head commit, line numbers might be off. Create the review anyway?"
+  )
+  eq(mod.stdin[graphql], nil)
+  h.pick(1)
+  vim.cmd("RemarkExport github")
+  assert(mod.stdin[graphql], "runs after confirming")
+  eq(
+    h.notes[#h.notes].msg:match("^remark: created pending review"),
+    "remark: created pending review"
+  )
+end)
+
+test("run mode reports gh errors after confirming", function()
+  local ctx = in_repo()
+  run_mode()
+  local responses = drifted(ctx)
+  local err = "gh: User can only have one pending review per pull request"
+  responses[graphql] = { err = err }
+  stub(ctx, responses)
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  h.pick(1)
+  vim.cmd("RemarkExport github")
+  eq(h.notes[#h.notes], {
+    msg = "remark: github export failed: " .. err,
+    level = vim.log.levels.ERROR,
+  })
+end)
+
+test("export w/ an unknown mode", function()
+  local ctx = in_repo()
+  require("remark").setup({ github = { mode = "execute" } })
+  stub(ctx)
+  h.edit("lua/cart.lua", { "x", "y" })
+  add("2", "hm")
+  vim.cmd("RemarkExport github")
+  eq(
+    h.notes[#h.notes].msg,
+    "remark: github export failed: github.mode must be 'copy' or 'run', got 'execute'"
+  )
 end)
 
 test("export w/o gh", function()

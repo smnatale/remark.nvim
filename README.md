@@ -80,7 +80,7 @@ vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
 1. `gh pr checkout 123`
 2. `:RemarkComment` as usual
 3. `:RemarkExport github` to copy a `gh` command
-4. Run it in your terminal, and your comments land on the PR as a pending review
+4. Run it in your terminal, and your comments land on the PR as a pending review (or set `github = { mode = "run" }` to skip the copy-paste)
 5. Check it on GitHub and submit
 
 ## Commands
@@ -109,6 +109,7 @@ require("remark").setup({
   snippets = true, -- include the commented code
   signs = true,
   sign_text = "▎",
+  github = { mode = "copy" }, -- "run" creates the pending review w/o copy-pasting
 })
 ```
 
