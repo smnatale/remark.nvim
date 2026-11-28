@@ -9,7 +9,7 @@ Leave comments on code while you review it, then hand them all to your AI assist
 - **Review your way** - works with any diff plugin or plain buffers, no git needed
 - **Line, range and file comments** - from normal mode, visual mode or `:RemarkComment!`
 - **Comments follow your edits** - line numbers stay right as the code changes, and files are never modified
-- **One command to export** - `:RemarkDone` copies everything, w/ code snippets, ready to paste into Claude Code, ChatGPT, Cursor etc
+- **One command to export** - `:RemarkDone` copies everything, w/ code snippets, ready to paste into Claude Code, Codex, OpenCode etc
 - **GitHub reviews** - `:RemarkExport github` turns your comments into a pending review on the PR
 
 ## Requirements
@@ -65,6 +65,24 @@ vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
 vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
 ```
 
+## Workflows
+
+**Reviewing AI-written code**
+
+1. Open the changes in your diff plugin and jump to the source line
+2. `:RemarkComment` on anything you want changed
+3. `:RemarkDone` to copy the review
+4. Paste it into Claude Code, Codex, OpenCode etc and let it fix things
+5. Your comments stick around, so check the fixes against them
+
+**Reviewing a PR**
+
+1. `gh pr checkout 123`
+2. `:RemarkComment` as usual
+3. `:RemarkExport github` to copy a `gh` command
+4. Run it in your terminal, and your comments land on the PR as a pending review
+5. Check it on GitHub and submit
+
 ## Commands
 
 | Command | |
@@ -80,8 +98,6 @@ vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
 Comments stick around after exporting, so you can keep going and export again.
 
 ## GitHub
-
-Check out the PR's branch, comment as usual, then `:RemarkExport github`. It copies a `gh` command, run it and your comments land on the PR as a **pending review** for you to check and submit.
 
 Comments on changed lines go inline and file comments become file level comments. Anything GitHub won't take inline goes in the review body, so nothing gets lost. See `:h remark-github`.
 
