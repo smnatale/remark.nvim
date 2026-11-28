@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.4.0](https://github.com/smnatale/remark.nvim/compare/v0.3.0...v0.4.0) (2026-11-28)
+## [1.0.0](https://github.com/smnatale/remark.nvim/compare/v0.3.0...v1.0.0) (2026-11-28)
 
 
 ### Features
