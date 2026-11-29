@@ -65,19 +65,18 @@ end
 
 local buf = nil
 
+-- "current" isn't here, it reuses the current window
+local split_cmds = { vsplit = "vsplit", split = "split", tab = "tab split" }
+
 local function open_window(bufnr)
   local win = vim.fn.bufwinid(bufnr)
   if win ~= -1 then
     vim.api.nvim_set_current_win(win)
     return
   end
-  local open = require("remark.config").options.open
-  if open == "vsplit" then
-    vim.cmd("vsplit")
-  elseif open == "split" then
-    vim.cmd("split")
-  elseif open == "tab" then
-    vim.cmd("tab split")
+  local cmd = split_cmds[require("remark.config").options.open]
+  if cmd then
+    vim.cmd(cmd)
   end
   vim.api.nvim_win_set_buf(0, bufnr)
 end

@@ -18,12 +18,19 @@ function M.copy(text)
   return false
 end
 
-local function edit_text(c)
-  local prompt = "Remark (" .. locations.label(c, true) .. "): "
-  vim.ui.input({ prompt = prompt, default = c.text }, function(text)
+-- cb only gets non-blank text
+local function ask(loc, default, cb)
+  local prompt = "Remark (" .. locations.label(loc, true) .. "): "
+  vim.ui.input({ prompt = prompt, default = default }, function(text)
     if text and vim.trim(text) ~= "" then
-      session.update(c.id, text)
+      cb(text)
     end
+  end)
+end
+
+local function edit_text(c)
+  ask(c, c.text, function(text)
+    session.update(c.id, text)
   end)
 end
 
@@ -53,10 +60,7 @@ function M.comment(opts)
     return edit_text(existing)
   end
 
-  vim.ui.input({ prompt = "Remark (" .. locations.label(loc, true) .. "): " }, function(text)
-    if not text or vim.trim(text) == "" then
-      return
-    end
+  ask(loc, nil, function(text)
     local _, started = session.ensure()
     if started then
       notify("started a new review")

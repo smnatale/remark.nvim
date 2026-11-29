@@ -13,19 +13,15 @@ function M.parse_diff(text)
       if p then
         files[p] = files[p] or {}
       end
-    elseif in_header then
-      local p = l:match("^%+%+%+ b/(.+)$")
-      if p then
-        path = p
-        files[p] = files[p] or {}
-      elseif l:match("^@@") then
-        in_header = false
-      end
-    end
-    if not in_header and l:match("^@@") then
+    elseif in_header and l:match("^%+%+%+ b/.") then
+      path = l:match("^%+%+%+ b/(.+)$")
+      files[path] = files[path] or {}
+    elseif l:match("^@@") then
+      in_header = false
       line = tonumber(l:match("^@@ %-%d+,?%d* %+(%d+)"))
       hunk = hunk + 1
-    elseif not in_header and path and line then
+    -- line is nil until the first @@, so header lines never get here
+    elseif path and line then
       local c = l:sub(1, 1)
       if c == "+" or c == " " then
         files[path][line] = hunk
@@ -78,15 +74,10 @@ end
 
 -- comment paths are relative to cwd, github wants them relative to the repo root
 function M.repo_path(path, root)
-  if path:match("^%a[%w+.-]*://") then
+  if require("remark.locations").is_uri(path) then
     return nil
   end
-  local abs = realpath(vim.fn.fnamemodify(path, ":p"))
-  local prefix = realpath(root) .. "/"
-  if abs:sub(1, #prefix) ~= prefix then
-    return nil
-  end
-  return abs:sub(#prefix + 1)
+  return vim.fs.relpath(realpath(root), realpath(vim.fn.fnamemodify(path, ":p")))
 end
 
 -- the whole range has to sit inside one hunk
@@ -157,7 +148,7 @@ function M.request(pr, plan)
   local vars = { pr = pr.id, commit = pr.headRefOid, body = M.body(plan), threads = plan.threads }
   -- review threads can't be file level, so those get added to the pending review after
   for i, f in ipairs(plan.files) do
-    vim.list_extend(defs, { string.format("$path%d: String!, $body%d: String!", i, i) })
+    table.insert(defs, string.format("$path%d: String!, $body%d: String!", i, i))
     table.insert(
       fields,
       string.format(
@@ -262,11 +253,11 @@ local function select(items, opts)
 end
 
 local function create(pr, plan, request)
-  require("remark.ui").notify(string.format("creating pending review for #%d...", pr.number))
+  local ui = require("remark.ui")
+  ui.notify(string.format("creating pending review for #%d...", pr.number))
   local out = gh({ "api", "graphql", "--input", "-" }, vim.json.encode(request))
   local ok, res = pcall(vim.json.decode, out)
   local url = ok and vim.tbl_get(res, "data", "review", "pullRequestReview", "url")
-  local ui = require("remark.ui")
   ui.notify(
     string.format("created pending review for #%d (%s): %s", pr.number, counts(plan), url or pr.url)
   )

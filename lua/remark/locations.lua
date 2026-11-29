@@ -11,10 +11,15 @@ function M.path(bufnr)
   return name
 end
 
+-- non-file buffers like diffview:// or fugitive://
+function M.is_uri(path)
+  return path:match("^%a[%w+.-]*://") ~= nil
+end
+
 -- relative to the current cwd for showing and exporting
--- non-file buffers (diffview://, fugitive:// etc) keep their full name
+-- non-file buffers keep their full name
 function M.display(path)
-  if path:match("^%a[%w+.-]*://") then
+  if M.is_uri(path) then
     return path
   end
   return vim.fn.fnamemodify(path, ":.")
@@ -30,12 +35,12 @@ function M.capture(bufnr, line1, line2)
     return nil, "not a file buffer, jump to the source line first"
   end
   if not line1 then
-    return { path = path, bufnr = bufnr }
+    return { path = path }
   end
   if line1 > line2 then
     line1, line2 = line2, line1
   end
-  return { path = path, start_line = line1, end_line = line2, bufnr = bufnr }
+  return { path = path, start_line = line1, end_line = line2 }
 end
 
 -- short drops the directories, for prompts where the full path gets long
@@ -71,11 +76,8 @@ local function draw_sign(comment)
   })
 end
 
-local function del_sign(comment)
-  if comment.sign_mark then
-    vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.sign_mark)
-    comment.sign_mark = nil
-  end
+local function forget(comment)
+  comment.bufnr, comment.mark, comment.sign_mark = nil, nil, nil
 end
 
 -- the tracking mark ends at the start of the line after the range, so deleting the
@@ -100,9 +102,11 @@ end
 function M.detach(comment)
   if comment.mark and loaded(comment.bufnr) then
     vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.mark)
-    del_sign(comment)
+    if comment.sign_mark then
+      vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.sign_mark)
+    end
   end
-  comment.bufnr, comment.mark, comment.sign_mark = nil, nil, nil
+  forget(comment)
 end
 
 -- pulls current line numbers from the extmark, keeps the last known ones if it's gone
@@ -147,7 +151,7 @@ vim.api.nvim_create_autocmd("BufUnload", {
     for _, c in ipairs(require("remark.session").all()) do
       if c.bufnr == args.buf then
         M.refresh(c)
-        c.bufnr, c.mark, c.sign_mark = nil, nil, nil
+        forget(c)
       end
     end
   end,
