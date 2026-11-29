@@ -18,6 +18,24 @@ function M.copy(text)
   return false
 end
 
+local function edit_text(c)
+  local prompt = "Remark (" .. locations.label(c, true) .. "): "
+  vim.ui.input({ prompt = prompt, default = c.text }, function(text)
+    if text and vim.trim(text) ~= "" then
+      session.update(c.id, text)
+    end
+  end)
+end
+
+-- a remark on exactly these lines (or the file), only overlapping ones don't count
+local function same_location(loc)
+  for _, c in ipairs(M.comments()) do
+    if c.path == loc.path and c.start_line == loc.start_line and c.end_line == loc.end_line then
+      return c
+    end
+  end
+end
+
 function M.comment(opts)
   local bufnr = vim.api.nvim_get_current_buf()
   local loc, err
@@ -28,6 +46,11 @@ function M.comment(opts)
   end
   if not loc then
     return notify("can't comment here, " .. err, vim.log.levels.WARN)
+  end
+
+  local existing = same_location(loc)
+  if existing then
+    return edit_text(existing)
   end
 
   vim.ui.input({ prompt = "Remark (" .. locations.label(loc, true) .. "): " }, function(text)
@@ -160,14 +183,7 @@ function M.list()
 end
 
 function M.edit()
-  pick("Edit remark", function(c)
-    local prompt = "Remark (" .. locations.label(c, true) .. "): "
-    vim.ui.input({ prompt = prompt, default = c.text }, function(text)
-      if text and vim.trim(text) ~= "" then
-        session.update(c.id, text)
-      end
-    end)
-  end, true)
+  pick("Edit remark", edit_text, true)
 end
 
 function M.delete()
