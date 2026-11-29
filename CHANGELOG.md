@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/smnatale/remark.nvim/compare/v1.0.0...v1.1.0) (2026-11-29)
+
+
+### Features
+
+* commenting on an existing remark edits it ([#19](https://github.com/smnatale/remark.nvim/issues/19)) ([8a3818a](https://github.com/smnatale/remark.nvim/commit/8a3818a8fbf9da6d0d7027c3b379b9306fb6e1d9))
+
 ## [1.0.0](https://github.com/smnatale/remark.nvim/compare/v0.3.0...v1.0.0) (2026-11-28)
 
 
