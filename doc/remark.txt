@@ -63,7 +63,9 @@ COMMANDS                                                     *remark-commands*
 :[range]RemarkComment[!]                                      *:RemarkComment*
     Comment on the current line, or on [range] / the visual selection.
     With [!] the comment applies to the whole file. Starts a review if
-    there isn't one. Only works in file buffers, not diff views or other
+    there isn't one. If a comment already covers exactly the same lines
+    (or the file, with [!]), it's opened for editing instead of adding
+    another. Only works in file buffers, not diff views or other
     special buffers ('buftype' set), jump to the source line first.
 
 :RemarkComments                                              *:RemarkComments*
