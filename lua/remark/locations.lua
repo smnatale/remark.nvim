@@ -37,6 +37,7 @@ function M.capture(bufnr, line1, line2)
   if not line1 then
     return { path = path }
   end
+  line2 = line2 or line1
   if line1 > line2 then
     line1, line2 = line2, line1
   end

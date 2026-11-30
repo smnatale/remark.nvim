@@ -68,6 +68,13 @@ test("capture orders a reversed range", function()
   eq({ loc.start_line, loc.end_line }, { 1, 3 })
 end)
 
+test("capture w/o line2 is a single line", function()
+  h.reset()
+  local bufnr = h.edit("a.lua", { "1", "2", "3" })
+  local loc = require("remark.locations").capture(bufnr, 2)
+  eq({ loc.start_line, loc.end_line }, { 2, 2 })
+end)
+
 test("follows lines inserted above", function()
   h.reset()
   local c, bufnr = tracked({ "1", "2", "3", "4" }, 2, 3)
