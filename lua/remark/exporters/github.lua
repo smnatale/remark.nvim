@@ -1,5 +1,30 @@
 local M = {}
 
+local escapes = { a = "\a", b = "\b", t = "\t", n = "\n", v = "\v", f = "\f", r = "\r" }
+
+-- git wraps paths w/ unusual characters in quotes w/ C style escapes,
+-- e.g. "b/caf\303\251.md", non-ASCII bytes are \ooo octal
+local function unquote(s)
+  if not s:match('^".*"$') then
+    return s
+  end
+  -- one pass so an escaped backslash before digits isn't read as octal
+  return (
+    s:sub(2, -2):gsub("\\(.%d?%d?)", function(e)
+      if e:match("^%d%d%d$") then
+        return string.char(tonumber(e, 8))
+      end
+      local c = e:sub(1, 1)
+      return (escapes[c] or c) .. e:sub(2)
+    end)
+  )
+end
+
+-- the new side of a diff header path, nil for /dev/null
+local function new_path(s)
+  return unquote(s):match("^b/(.+)$")
+end
+
 -- { [path] = { [line] = hunk } } for lines on the new side of the diff, which
 -- are the only ones github lets you comment on
 function M.parse_diff(text)
@@ -9,13 +34,16 @@ function M.parse_diff(text)
   for _, l in ipairs(vim.split(text, "\n", { plain = true })) do
     if l:match("^diff %-%-git ") then
       in_header, path, line = true, nil, nil
-      local p = l:match("^diff %-%-git a/.- b/(.+)$")
+      local b = l:match('^diff %-%-git .- ("b/.+")$') or l:match("^diff %-%-git .- (b/.+)$")
+      local p = b and new_path(b)
       if p then
         files[p] = files[p] or {}
       end
-    elseif in_header and l:match("^%+%+%+ b/.") then
-      path = l:match("^%+%+%+ b/(.+)$")
-      files[path] = files[path] or {}
+    elseif in_header and l:match("^%+%+%+ ") then
+      path = new_path(l:sub(5))
+      if path then
+        files[path] = files[path] or {}
+      end
     elseif l:match("^@@") then
       in_header = false
       line = tonumber(l:match("^@@ %-%d+,?%d* %+(%d+)"))
