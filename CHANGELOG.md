@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/smnatale/remark.nvim/compare/v1.1.0...v1.1.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* default line2 to line1 in capture ([#28](https://github.com/smnatale/remark.nvim/issues/28)) ([552a84b](https://github.com/smnatale/remark.nvim/commit/552a84be3e27420203b4b007c139c436600dc144))
+* unquote git quoted paths in parse_diff ([#31](https://github.com/smnatale/remark.nvim/issues/31)) ([ab48d8b](https://github.com/smnatale/remark.nvim/commit/ab48d8bf05b43a9eae265f8360231e5c9e523394))
+
 ## [1.1.0](https://github.com/smnatale/remark.nvim/compare/v1.0.0...v1.1.0) (2026-11-29)
 
 
