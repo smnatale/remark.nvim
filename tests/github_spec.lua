@@ -51,6 +51,24 @@ test("parse_diff keeps files w/o commentable lines", function()
   eq(files["assets/logo.png"], {})
 end)
 
+test("parse_diff unquotes paths git quoted", function()
+  local files = github.parse_diff(table.concat({
+    'diff --git "a/docs/caf\\303\\251.md" "b/docs/caf\\303\\251.md"',
+    "index 1111111..2222222 100644",
+    '--- "a/docs/caf\\303\\251.md"',
+    '+++ "b/docs/caf\\303\\251.md"',
+    "@@ -1 +1,2 @@",
+    " one",
+    "+two",
+    'diff --git a/tab.md "b/a\\tb \\"\\\\101\\".md"',
+    "new file mode 100644",
+    'Binary files /dev/null and "b/a\\tb \\"\\\\101\\".md" differ',
+  }, "\n"))
+  eq(files["docs/café.md"], { [1] = 1, [2] = 1 })
+  -- \\101 is an escaped backslash then 101, not the octal for A
+  eq(files['a\tb "\\101".md'], {})
+end)
+
 test("parse_diff on an empty diff", function()
   eq(github.parse_diff(""), {})
 end)
