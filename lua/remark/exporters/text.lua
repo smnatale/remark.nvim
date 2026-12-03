@@ -1,6 +1,6 @@
 local M = {}
 
-local function sorted(comments)
+function M.sorted(comments)
   local list = vim.list_slice(comments)
   table.sort(list, function(a, b)
     if a.path ~= b.path then
@@ -39,7 +39,7 @@ function M.format(comments, opts)
     return lines
   end
 
-  for i, c in ipairs(sorted(comments)) do
+  for i, c in ipairs(M.sorted(comments)) do
     if i > 1 then
       vim.list_extend(lines, { "---", "" })
     end

@@ -92,8 +92,9 @@ COMMANDS                                                     *remark-commands*
 ==============================================================================
 EXPORTERS                                                   *remark-exporters*
 
-Built in: `clipboard` (|:RemarkDone|), `buffer` (|:RemarkView|) and `github`
-(|remark-github|).
+Built in: `clipboard` (|:RemarkDone|), `buffer` (|:RemarkView|), `github`
+(|remark-github|) and `quickfix`, which fills the |quickfix| list w/ every
+remark and opens it.
 
 Add your own w/ |remark.register_exporter()|. An exporter is a function that
 receives the review: >lua
