@@ -14,7 +14,7 @@ end
 
 function M.export(review)
   vim.fn.setqflist({}, " ", { title = "remark", items = M.items(review.comments) })
-  vim.cmd("botright copen")
+  vim.cmd("copen")
 end
 
 return M
