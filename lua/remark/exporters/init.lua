@@ -11,6 +11,9 @@ local registry = {
   quickfix = function(review)
     return require("remark.exporters.quickfix").export(review)
   end,
+  loclist = function(review)
+    return require("remark.exporters.quickfix").loclist(review)
+  end,
   github = function(review)
     return require("remark.exporters.github").export(review)
   end,
