@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/smnatale/remark.nvim/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+
+### Features
+
+* added virtual text for remarks ([#37](https://github.com/smnatale/remark.nvim/issues/37)) ([2b1718f](https://github.com/smnatale/remark.nvim/commit/2b1718f4f91e17f821d69150e579dc65bf111af1))
+
 ## [1.2.0](https://github.com/smnatale/remark.nvim/compare/v1.1.1...v1.2.0) (2026-12-04)
 
 
