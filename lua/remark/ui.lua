@@ -30,7 +30,7 @@ end
 
 local function edit_text(c)
   ask(c, c.text, function(text)
-    session.update(c.id, text)
+    locations.draw(session.update(c.id, text))
   end)
 end
 

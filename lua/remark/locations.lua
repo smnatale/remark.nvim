@@ -60,25 +60,29 @@ local function loaded(bufnr)
   return bufnr ~= nil and vim.api.nvim_buf_is_loaded(bufnr)
 end
 
--- the sign mark ends on the last line so the sign doesn't spill onto the next one,
--- it's redrawn from the tracking mark after edits since it can't follow deletes itself
-local function draw_sign(comment)
+-- the display mark holds the sign and the virtual text, it ends on the last line so
+-- the sign doesn't spill onto the next one. it's redrawn from the tracking mark after
+-- edits since it can't follow deletes itself
+function M.draw(comment)
   local cfg = require("remark.config").options
-  if not cfg.signs then
+  if not (comment.mark and loaded(comment.bufnr)) or not (cfg.signs or cfg.virtual_text) then
     return
   end
-  comment.sign_mark = vim.api.nvim_buf_set_extmark(comment.bufnr, M.ns, comment.start_line - 1, 0, {
-    id = comment.sign_mark,
-    end_row = comment.end_line - 1,
-    end_col = 0,
-    invalidate = true,
-    sign_text = cfg.sign_text,
-    sign_hl_group = "RemarkSign",
-  })
+  local first_line = vim.split(comment.text, "\n", { plain = true })[1]
+  comment.display_mark =
+    vim.api.nvim_buf_set_extmark(comment.bufnr, M.ns, comment.start_line - 1, 0, {
+      id = comment.display_mark,
+      end_row = comment.end_line - 1,
+      end_col = 0,
+      invalidate = true,
+      sign_text = cfg.signs and cfg.sign_text or nil,
+      sign_hl_group = cfg.signs and "RemarkSign" or nil,
+      virt_text = cfg.virtual_text and { { "■ " .. first_line, "RemarkText" } } or nil,
+    })
 end
 
 local function forget(comment)
-  comment.bufnr, comment.mark, comment.sign_mark = nil, nil, nil
+  comment.bufnr, comment.mark, comment.display_mark = nil, nil, nil
 end
 
 -- the tracking mark ends at the start of the line after the range, so deleting the
@@ -97,14 +101,14 @@ function M.attach(comment, bufnr)
     end_right_gravity = false,
     invalidate = true,
   })
-  draw_sign(comment)
+  M.draw(comment)
 end
 
 function M.detach(comment)
   if comment.mark and loaded(comment.bufnr) then
     vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.mark)
-    if comment.sign_mark then
-      vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.sign_mark)
+    if comment.display_mark then
+      vim.api.nvim_buf_del_extmark(comment.bufnr, M.ns, comment.display_mark)
     end
   end
   forget(comment)
@@ -163,7 +167,7 @@ vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
   callback = function(args)
     for _, c in ipairs(require("remark.session").all()) do
       if c.bufnr == args.buf and M.refresh(c) then
-        draw_sign(c)
+        M.draw(c)
       end
     end
   end,

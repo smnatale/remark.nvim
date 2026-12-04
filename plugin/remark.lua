@@ -9,6 +9,7 @@ if vim.fn.has("nvim-0.12") == 0 then
 end
 
 vim.api.nvim_set_hl(0, "RemarkSign", { link = "DiagnosticInfo", default = true })
+vim.api.nvim_set_hl(0, "RemarkText", { link = "DiagnosticVirtualTextInfo", default = true })
 
 local function command(name, fn, opts)
   vim.api.nvim_create_user_command(
