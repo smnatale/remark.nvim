@@ -139,7 +139,9 @@ browser afterwards, ready to submit.
 
 The command is a single GraphQL request (`addPullRequestReview` w/o an event,
 plus `addPullRequestReviewThread` for file comments) sent through
-`gh api graphql`. Needs https://cli.github.com and `gh auth login`.
+`gh api graphql`. Needs https://cli.github.com and `gh auth login`. The copied
+command reads the request from `stdpath("cache")/remark/github-<pr>.json`, so
+it works in any shell.
 
 ==============================================================================
 HEALTH                                                         *remark-health*

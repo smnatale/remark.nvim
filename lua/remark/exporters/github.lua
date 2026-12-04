@@ -196,8 +196,19 @@ function M.request(pr, plan)
   }
 end
 
-function M.command(request)
-  return "gh api graphql --input - <<'REMARK_EOF'\n" .. vim.json.encode(request) .. "\nREMARK_EOF"
+-- copy mode hands gh the request as a file, heredocs and quoted strings
+-- don't work the same in every shell (fish, nushell, PowerShell...)
+function M.save_request(pr, request)
+  local path = vim.fs.joinpath(vim.fn.stdpath("cache"), "remark", "github-" .. pr.number .. ".json")
+  vim.fn.mkdir(vim.fs.dirname(path), "p")
+  vim.fn.writefile({ vim.json.encode(request) }, path)
+  return path
+end
+
+-- double quotes work in every shell, single quotes don't in cmd.exe. the path
+-- has no backslashes for nushell to read as escapes, joinpath uses / on windows
+function M.command(path)
+  return string.format('gh api graphql --input "%s"', path)
 end
 
 local function gh(args, stdin)
@@ -248,7 +259,8 @@ end
 
 local function copy(pr, plan, request, warnings)
   local ui = require("remark.ui")
-  local where = ui.copy(M.command(request)) and "clipboard" or "unnamed register"
+  local command = M.command(M.save_request(pr, request))
+  local where = ui.copy(command) and "clipboard" or "unnamed register"
   ui.notify(
     string.format(
       "copied gh command for #%d to the %s (%s), run it to create a pending review",
