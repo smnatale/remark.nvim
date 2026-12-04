@@ -83,6 +83,8 @@ function M.reset()
   M.notes = {}
   M.last_select, M.last_input = nil, nil
   M.clipboard = {}
+  -- keeps files remark writes to stdpath("cache") out of the real one
+  vim.env.XDG_CACHE_HOME = vim.fn.tempname()
   local dir = vim.fn.tempname()
   vim.fn.mkdir(dir, "p")
   vim.cmd.cd(dir)

@@ -189,13 +189,16 @@ test("request adds file threads to the pending review", function()
   assert(review_at < req.query:find("addPullRequestReviewThread(", 1, true), "review comes first")
 end)
 
-test("command wraps the request in a quoted heredoc", function()
-  local req = { query = "q", variables = { body = "it's $HOME `x`\nREMARK_EOF" } }
-  local lines = vim.split(github.command(req), "\n")
-  eq(#lines, 3)
-  eq(lines[1], "gh api graphql --input - <<'REMARK_EOF'")
-  eq(vim.json.decode(lines[2]), req)
-  eq(lines[3], "REMARK_EOF")
+test("save_request writes the request to a file per pr", function()
+  h.reset()
+  local req = { query = "q", variables = { body = 'it\'s $HOME `x` \\ "q"\nnext' } }
+  local path = github.save_request({ number = 30 }, req)
+  eq(path, vim.fn.stdpath("cache") .. "/remark/github-30.json")
+  eq(vim.json.decode(table.concat(vim.fn.readfile(path), "\n")), req)
+end)
+
+test("command is one line that reads the request file", function()
+  eq(github.command("/a b/github-30.json"), 'gh api graphql --input "/a b/github-30.json"')
 end)
 
 -- stubs gh/git, responses keyed by the joined command
@@ -232,8 +235,9 @@ test("export copies the gh command", function()
   add("10", "off diff")
   add("!", "file")
   vim.cmd("RemarkExport github")
-  local lines = vim.split(table.concat(h.clipboard, "\n"), "\n")
-  local req = vim.json.decode(lines[2])
+  local path = vim.fn.stdpath("cache") .. "/remark/github-30.json"
+  eq(h.clipboard, { 'gh api graphql --input "' .. path .. '"' })
+  local req = vim.json.decode(table.concat(vim.fn.readfile(path), "\n"))
   eq(
     req.variables.threads,
     { { path = "lua/cart.lua", line = 2, side = "RIGHT", body = "inline" } }
@@ -256,7 +260,7 @@ test("export warns when local lines might not match the pr", function()
   h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
   add("2", "inline")
   vim.cmd("RemarkExport github")
-  eq(#h.clipboard, 3)
+  eq(#h.clipboard, 1)
   eq(vim.list_slice(h.notes, #h.notes - 1), {
     {
       msg = "remark: local HEAD isn't #30's head commit, line numbers might be off",
