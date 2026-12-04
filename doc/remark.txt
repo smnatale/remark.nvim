@@ -35,6 +35,8 @@ Calling setup is optional. Defaults: >lua
       -- show a sign next to commented lines
       signs = true,
       sign_text = "▎",
+      -- show the first line of each remark at the end of its first line
+      virtual_text = true,
       github = {
         -- "copy" copies the gh command, "run" runs it, see |remark-github|
         mode = "copy",
@@ -44,6 +46,7 @@ Calling setup is optional. Defaults: >lua
     })
 <
 The sign uses the `RemarkSign` highlight group, linked to `DiagnosticInfo`.
+The virtual text uses `RemarkText`, linked to `DiagnosticVirtualTextInfo`.
 
 Example mappings: >lua
     vim.keymap.set({ "n", "x" }, "<leader>rc", "<cmd>RemarkComment<cr>")

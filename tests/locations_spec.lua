@@ -198,6 +198,63 @@ test("no signs when disabled", function()
   eq(marks[1][4].sign_text, nil)
 end)
 
+-- { row, text } of every virtual text that's drawn, invalid marks are hidden
+local function virt_texts(bufnr)
+  local ns = require("remark.locations").ns
+  local out = {}
+  for _, m in ipairs(vim.api.nvim_buf_get_extmarks(bufnr, ns, 0, -1, { details = true })) do
+    if m[4].virt_text and not m[4].invalid then
+      table.insert(out, { m[2], m[4].virt_text[1][1], m[4].virt_text[1][2] })
+    end
+  end
+  return out
+end
+
+test("virtual text shows the remark's first line", function()
+  h.reset()
+  h.answer("first\nsecond")
+  local bufnr = h.edit("lua/cart.lua", { "1", "2", "3" })
+  vim.cmd("2,3RemarkComment")
+  eq(virt_texts(bufnr), { { 1, "■ first", "RemarkText" } })
+end)
+
+test("virtual text follows edits to the remark", function()
+  h.reset()
+  h.answer("old", "new")
+  local bufnr = h.edit("lua/cart.lua", { "1", "2" })
+  vim.cmd("2RemarkComment")
+  vim.cmd("2RemarkComment")
+  eq(virt_texts(bufnr), { { 1, "■ new", "RemarkText" } })
+end)
+
+test("virtual text goes away w/ the range or the remark", function()
+  h.reset()
+  local locations = require("remark.locations")
+  local c, bufnr = tracked({ "1", "2", "3" }, 2, 2)
+  eq(#virt_texts(bufnr), 1)
+  vim.api.nvim_buf_set_lines(bufnr, 1, 2, false, {})
+  vim.api.nvim_exec_autocmds("TextChanged", { buffer = bufnr })
+  eq(virt_texts(bufnr), {})
+  locations.detach(c)
+  eq(#vim.api.nvim_buf_get_extmarks(bufnr, locations.ns, 0, -1, {}), 0)
+end)
+
+test("no virtual text for file remarks", function()
+  h.reset()
+  h.answer("whole file")
+  local bufnr = h.edit("lua/cart.lua", { "1" })
+  vim.cmd("RemarkComment!")
+  eq(virt_texts(bufnr), {})
+end)
+
+test("no virtual text when disabled, signs still show", function()
+  h.reset()
+  require("remark").setup({ virtual_text = false })
+  local _, bufnr = tracked({ "1", "2" }, 1, 1)
+  eq(virt_texts(bufnr), {})
+  eq(signs(bufnr), { { 0, 0, "▎ " } })
+end)
+
 test("read_lines from the buffer or disk", function()
   h.reset()
   local locations = require("remark.locations")
