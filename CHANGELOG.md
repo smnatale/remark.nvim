@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2.0](https://github.com/smnatale/remark.nvim/compare/v1.1.1...v1.2.0) (2026-12-04)
+
+
+### Features
+
+* added quickfix and loclist exporters ([#34](https://github.com/smnatale/remark.nvim/issues/34)) ([0851cdb](https://github.com/smnatale/remark.nvim/commit/0851cdb42beb3e10ac6d2e17e6663f1519c69366))
+
+
+### Bug Fixes
+
+* made copied gh command work in any shell ([#36](https://github.com/smnatale/remark.nvim/issues/36)) ([76c611a](https://github.com/smnatale/remark.nvim/commit/76c611a34a7100c4afa15b6e478a2c601e71b773))
+
 ## [1.1.1](https://github.com/smnatale/remark.nvim/compare/v1.1.0...v1.1.1) (2026-11-30)
 
 
