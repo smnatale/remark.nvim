@@ -8,7 +8,7 @@ M.defaults = {
   signs = true,
   sign_text = "▎",
   -- show the remark's first line at the end of its first code line
-  virtual_text = true,
+  virtual_text = false,
   github = {
     -- "copy" copies the gh command, "run" runs it to create the pending review
     mode = "copy",

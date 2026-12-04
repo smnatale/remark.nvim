@@ -36,7 +36,7 @@ Calling setup is optional. Defaults: >lua
       signs = true,
       sign_text = "▎",
       -- show the first line of each remark at the end of its first line
-      virtual_text = true,
+      virtual_text = false,
       github = {
         -- "copy" copies the gh command, "run" runs it, see |remark-github|
         mode = "copy",
