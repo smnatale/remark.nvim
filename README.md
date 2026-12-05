@@ -121,6 +121,7 @@ Set `github = { mode = "run" }` to create the review directly instead of copying
 | --- | --- |
 | `:[range]RemarkComment[!]` | Comment on the line, range or selection. `!` for the whole file |
 | `:RemarkComments` | Pick a comment and jump to it |
+| `:RemarkNext` / `:RemarkPrev` | Jump to the next or previous comment by file and line, wrapping at the ends |
 | `:RemarkEdit` / `:RemarkDelete` | Edit or delete the comment under the cursor, or pick one |
 | `:RemarkDone` | Copy the review to the clipboard |
 | `:RemarkView` | Open the review in a scratch buffer |

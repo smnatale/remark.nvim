@@ -44,6 +44,14 @@ command("RemarkComments", function()
   require("remark").list()
 end)
 
+command("RemarkNext", function()
+  require("remark").next_remark()
+end)
+
+command("RemarkPrev", function()
+  require("remark").prev_remark()
+end)
+
 command("RemarkEdit", function()
   require("remark").edit()
 end)

@@ -21,6 +21,14 @@ function M.list()
   require("remark.ui").list()
 end
 
+function M.next_remark()
+  return require("remark.navigation").jump(1)
+end
+
+function M.prev_remark()
+  return require("remark.navigation").jump(-1)
+end
+
 function M.edit()
   require("remark.ui").edit()
 end
