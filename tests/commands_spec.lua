@@ -88,6 +88,22 @@ test("enter saves and closes, q and esc keep unsaved text as a draft to resume",
   eq(h.float_open(), false)
 end)
 
+test("the float sits under the remark's lines, file remarks are centred", function()
+  h.reset()
+  h.edit("a.lua", { "1", "2", "3", "4" })
+  vim.api.nvim_win_set_cursor(0, { 1, 0 })
+  local function placed(command)
+    vim.cmd(command)
+    local win = vim.api.nvim_win_get_config(0)
+    vim.cmd("q")
+    return { win.relative, win.row, win.col }
+  end
+  eq(placed("2RemarkComment"), { "editor", 2, 0 })
+  -- under the range's last line, wherever the cursor is
+  eq(placed("1,3RemarkComment"), { "editor", 3, 0 })
+  eq(placed("RemarkComment!")[2], math.floor((vim.o.lines - 7) / 2) - 1)
+end)
+
 test("drafts are per location and :q! throws one away", function()
   h.reset()
   h.edit("a.lua", { "1", "2", "3" })

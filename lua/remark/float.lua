@@ -36,10 +36,48 @@ local function new_buf(opts)
   return buf
 end
 
--- a centred markdown float for writing text. :w and <CR> save, q or <Esc> close and keep unsaved
+local function centred(height)
+  local width = math.min(60, vim.o.columns - 4)
+  return {
+    row = math.floor((vim.o.lines - height) / 2) - 1,
+    col = math.floor((vim.o.columns - width) / 2),
+    width = width,
+  }
+end
+
+-- under the last of lines (over the first when there's no room) in the current window,
+-- lined up w/ the code after the gutter. centred when there are no lines or no room
+local function placement(lines, height)
+  if not lines then
+    return centred(height)
+  end
+  local win = vim.api.nvim_get_current_win()
+  local info = vim.fn.getwininfo(win)[1]
+  local last = lines[2]
+  -- the last screen row of the last line, in case it wraps
+  local bottom = vim.fn.screenpos(win, last, math.max(#vim.fn.getline(last), 1)).row
+  local top = vim.fn.screenpos(win, lines[1], 1).row
+  -- screen rows count from 1 and are 0 off screen, float rows count from 0
+  local rows = height + 2
+  local row
+  if bottom > 0 and info.winrow + info.height - 1 - bottom >= rows then
+    row = bottom
+  elseif top > 0 and top - info.winrow >= rows then
+    row = top - 1 - rows
+  else
+    return centred(height)
+  end
+  return {
+    row = row,
+    col = info.wincol - 1 + info.textoff,
+    width = math.max(math.min(60, info.width - info.textoff - 2), 20),
+  }
+end
+
+-- a markdown float for writing text. :w and <CR> save, q or <Esc> close and keep unsaved
 -- text as a draft that opening the same name again resumes, :q! throws it away. on_save
 -- only gets non-blank text and runs again on later writes.
--- opts: title, name (buffer name), text (prefill), on_save
+-- opts: title, name (buffer name), text (prefill), on_save, lines ({ first, last } to sit by)
 function M.open(opts)
   local buf = drafts[opts.name]
   if not (buf and vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].modified) then
@@ -51,22 +89,22 @@ function M.open(opts)
     drafts[opts.name] = buf
   end
 
-  local width = math.min(60, vim.o.columns - 4)
   local height = math.min(7, vim.o.lines - 6)
-  local win = vim.api.nvim_open_win(buf, true, {
-    relative = "editor",
-    row = math.floor((vim.o.lines - height) / 2) - 1,
-    col = math.floor((vim.o.columns - width) / 2),
-    width = width,
-    height = height,
-    style = "minimal",
-    border = vim.o.winborder ~= "" and vim.o.winborder or "rounded",
-    title = " " .. opts.title .. " ",
-    title_pos = "center",
-    -- it opens in insert mode, where enter is just a newline
-    footer = " <Esc><CR> to save ",
-    footer_pos = "right",
-  })
+  local win = vim.api.nvim_open_win(
+    buf,
+    true,
+    vim.tbl_extend("force", placement(opts.lines, height), {
+      relative = "editor",
+      height = height,
+      style = "minimal",
+      border = vim.o.winborder ~= "" and vim.o.winborder or "rounded",
+      title = " " .. opts.title .. " ",
+      title_pos = "center",
+      -- it opens in insert mode, where enter is just a newline
+      footer = " <Esc><CR> to save ",
+      footer_pos = "right",
+    })
+  )
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
   -- set after focusing so FileType autocmds (setlocal spell...) apply to this window

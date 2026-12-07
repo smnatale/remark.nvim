@@ -25,6 +25,11 @@ local function ask(loc, default, save)
     name = "remark://" .. label,
     text = default,
     on_save = save,
+    -- file remarks have no lines to sit by, nor do remarks on another buffer
+    lines = loc.start_line and not loc.lines_deleted and loc.path == locations.path(0) and {
+      loc.start_line,
+      loc.end_line,
+    } or nil,
   })
 end
 
