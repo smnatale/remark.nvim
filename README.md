@@ -2,7 +2,7 @@
 
 Leave comments on code while you review it, then hand them all to your AI assistant or GitHub in one go.
 
-<img width="800" height="665" alt="Screen Recording 2026-11-28 at 11 25 31" src="https://github.com/user-attachments/assets/54fc9edd-ddc5-47f4-89f5-7186acaaaf27" />
+<img width="960" height="607" alt="Screen Recording 2026-12-07 at 22 07 39" src="https://github.com/user-attachments/assets/bfc0c69e-ee12-41d4-be5d-8db1dd62b32d" />
 
 ## Features
 
