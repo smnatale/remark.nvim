@@ -224,7 +224,7 @@ end
 
 local function add(range, text)
   h.answer(text)
-  vim.cmd(range == "!" and "RemarkComment!" or (range .. "RemarkComment"))
+  h.cmd(range == "!" and "RemarkComment!" or (range .. "RemarkComment"))
 end
 
 test("export copies the gh command", function()

@@ -6,10 +6,11 @@ CONTENTS                                                     *remark-contents*
   1. Intro ............................................. |remark-intro|
   2. Setup ............................................. |remark-setup|
   3. Commands .......................................... |remark-commands|
-  4. Exporters ......................................... |remark-exporters|
-  5. GitHub ............................................ |remark-github|
-  6. Health ............................................ |remark-health|
-  7. Lua API ........................................... |remark-api|
+  4. Writing comments .................................. |remark-float|
+  5. Exporters ......................................... |remark-exporters|
+  6. GitHub ............................................ |remark-github|
+  7. Health ............................................ |remark-health|
+  8. Lua API ........................................... |remark-api|
 
 ==============================================================================
 INTRO                                                           *remark-intro*
@@ -72,6 +73,7 @@ COMMANDS                                                     *remark-commands*
     (or the file, with [!]), it's opened for editing instead of adding
     another. Only works in file buffers, not diff views or other
     special buffers ('buftype' set), jump to the source line first.
+    The comment is written in a float, see |remark-float|.
 
 :RemarkComments                                              *:RemarkComments*
     Pick a comment and jump to it.
@@ -93,6 +95,26 @@ COMMANDS                                                     *remark-commands*
 
 :RemarkExport [name]                                          *:RemarkExport*
     Export the review w/ the named exporter, `clipboard` by default.
+
+==============================================================================
+WRITING COMMENTS                                                *remark-float*
+
+Comments are written in a markdown float, so code blocks and longer notes
+are easy to write. It opens under the commented lines, or above them when
+there's no room below. File comments, and comments on a buffer you're not
+looking at, open in the middle of the screen. The float starts in insert
+mode.
+
+    <Esc><CR>   Save and close.
+    :w          Save and keep the float open. Saving again updates the
+                same comment.
+    q, <Esc>    Close, from normal mode. Unsaved text is kept as a draft,
+                and commenting on the same lines again brings it back.
+    :q!, ZQ     Close and throw away unsaved text.
+
+Blank text isn't saved. |:qa| refuses to quit while a draft has unsaved
+text. Drafts belong to the lines they were written on, so a draft isn't
+found again if lines above it are added or removed before you resume it.
 
 ==============================================================================
 EXPORTERS                                                   *remark-exporters*

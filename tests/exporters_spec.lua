@@ -4,7 +4,7 @@ local test, eq = h.test, h.eq
 local function one_comment()
   h.answer("a remark")
   h.edit("a.lua", { "1", "2" })
-  vim.cmd("2RemarkComment")
+  h.cmd("2RemarkComment")
 end
 
 test("built in exporters are registered by default", function()
