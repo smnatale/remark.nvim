@@ -52,13 +52,6 @@ vim.notify = function(msg, level)
   table.insert(M.notes, { msg = msg, level = level })
 end
 
--- answers vim.fn.confirm w/ M.confirm_choice and counts how often it asked
-M.confirm_choice, M.confirmed = 2, 0
-vim.fn.confirm = function()
-  M.confirmed = M.confirmed + 1
-  return M.confirm_choice
-end
-
 -- queues answers for remark floats, nil means cancelled
 local answers, answered = {}, 0
 function M.answer(...)
@@ -118,7 +111,6 @@ function M.reset()
   M.notes = {}
   M.last_select, M.last_float = nil, nil
   answers, answered = {}, 0
-  M.confirm_choice, M.confirmed = 2, 0
   M.clipboard = {}
   -- keeps files remark writes to stdpath("cache") out of the real one
   vim.env.XDG_CACHE_HOME = vim.fn.tempname()

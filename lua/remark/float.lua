@@ -1,17 +1,53 @@
 local M = {}
 
--- a centred markdown float for writing text. :w and <CR> save, q closes and asks before
--- throwing away unsaved text. on_save only gets non-blank text and runs again on later
--- writes. opts: title, name (buffer name), text (prefill), on_save
-function M.open(opts)
+-- buffers by name, so closing a float w/ unsaved text keeps it as a draft
+local drafts = {}
+
+local function new_buf(opts)
   local buf = vim.api.nvim_create_buf(false, true)
   vim.bo[buf].buftype = "acwrite"
-  vim.bo[buf].bufhidden = "wipe"
+  -- :q hides the buffer w/ its unsaved text, :q! throws it away
+  vim.bo[buf].bufhidden = "hide"
   pcall(vim.api.nvim_buf_set_name, buf, opts.name)
   if opts.text then
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, vim.split(opts.text, "\n", { plain = true }))
   end
   vim.bo[buf].modified = false
+
+  vim.api.nvim_create_autocmd("BufWriteCmd", {
+    buffer = buf,
+    callback = function()
+      if not vim.bo[buf].modified then
+        return
+      end
+      local text = vim.trim(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
+      if text == "" then
+        return require("remark.ui").notify("nothing to save, it's empty", vim.log.levels.WARN)
+      end
+      opts.on_save(text)
+      vim.bo[buf].modified = false
+    end,
+  })
+
+  vim.keymap.set("n", "<CR>", "<cmd>wq<cr>", { buffer = buf, desc = "save and close" })
+  vim.keymap.set("n", "q", "<cmd>q<cr>", { buffer = buf, desc = "close, keeping unsaved text" })
+  return buf
+end
+
+-- a centred markdown float for writing text. :w and <CR> save, q closes and keeps unsaved
+-- text as a draft that opening the same name again resumes, :q! throws it away. on_save
+-- only gets non-blank text and runs again on later writes.
+-- opts: title, name (buffer name), text (prefill), on_save
+function M.open(opts)
+  local buf = drafts[opts.name]
+  if not (buf and vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].modified) then
+    -- a saved or discarded one still holds the name
+    if buf and vim.api.nvim_buf_is_valid(buf) then
+      vim.api.nvim_buf_delete(buf, { force = true })
+    end
+    buf = new_buf(opts)
+    drafts[opts.name] = buf
+  end
 
   local width = math.min(60, vim.o.columns - 4)
   local height = math.min(7, vim.o.lines - 6)
@@ -30,30 +66,6 @@ function M.open(opts)
   vim.wo[win].linebreak = true
   -- set after focusing so FileType autocmds (setlocal spell...) apply to this window
   vim.bo[buf].filetype = "markdown"
-
-  vim.api.nvim_create_autocmd("BufWriteCmd", {
-    buffer = buf,
-    callback = function()
-      if not vim.bo[buf].modified then
-        return
-      end
-      local text = vim.trim(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
-      if text == "" then
-        return require("remark.ui").notify("nothing to save, it's empty", vim.log.levels.WARN)
-      end
-      opts.on_save(text)
-      vim.bo[buf].modified = false
-    end,
-  })
-
-  vim.keymap.set("n", "<CR>", "<cmd>wq<cr>", { buffer = buf, desc = "save and close" })
-  vim.keymap.set("n", "q", function()
-    local discard = "&Discard\n&Keep editing"
-    if vim.bo[buf].modified and vim.fn.confirm("Discard unsaved text?", discard, 2) ~= 1 then
-      return
-    end
-    vim.cmd("q!")
-  end, { buffer = buf, desc = "close" })
 
   vim.cmd("normal! G$")
   vim.cmd.startinsert({ bang = true })
