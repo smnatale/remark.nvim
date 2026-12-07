@@ -215,7 +215,7 @@ local function stub(ctx, overrides)
     mod.stdin[key] = stdin
     local out = responses[key]
     if type(out) == "table" then
-      return nil, out.err
+      return nil, out.err, out.stdout
     end
     return out
   end
@@ -411,6 +411,45 @@ test("run mode reports gh errors after confirming", function()
     msg = "remark: github export failed: " .. err,
     level = vim.log.levels.ERROR,
   })
+end)
+
+test("run mode reports file comments that failed after creating the review", function()
+  local ctx = in_repo()
+  run_mode()
+  local err = "Could not comment on lua/cart.lua"
+  stub(ctx, {
+    ["git rev-parse HEAD"] = "abc\n",
+    ["git -C " .. ctx.root .. " status --porcelain -- lua/cart.lua"] = "",
+    -- gh exits 1 on any graphql error but still prints what succeeded
+    [graphql] = {
+      err = "gh: " .. err,
+      stdout = vim.json.encode({
+        data = { review = { pullRequestReview = { url = review_url } }, file1 = vim.NIL },
+        errors = { { type = "UNPROCESSABLE", path = { "file1" }, message = err } },
+      }),
+    },
+  })
+  h.edit("lua/cart.lua", vim.fn["repeat"]({ "x" }, 25))
+  add("2", "inline")
+  add("!", "file")
+  vim.cmd("RemarkExport github")
+  eq(vim.list_slice(h.notes, #h.notes - 1), {
+    {
+      msg = "remark: created pending review for #30 (1 inline, 0 file, 0 in the body): "
+        .. review_url,
+      level = vim.log.levels.INFO,
+    },
+    {
+      msg = "remark: couldn't add the file comment on lua/cart.lua: " .. err,
+      level = vim.log.levels.WARN,
+    },
+  })
+end)
+
+test("run returns stdout as well when the command fails", function()
+  h.reset()
+  local mod = require("remark.exporters.github")
+  eq({ mod.run({ "sh", "-c", "echo out; exit 1" }) }, { nil, "exited w/ 1", "out\n" })
 end)
 
 test("run yields inside a coroutine instead of blocking", function()
