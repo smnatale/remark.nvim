@@ -61,8 +61,11 @@ function M.open(opts)
     height = height,
     style = "minimal",
     border = vim.o.winborder ~= "" and vim.o.winborder or "rounded",
-    title = " " .. opts.title .. " (enter to save) ",
+    title = " " .. opts.title .. " ",
     title_pos = "center",
+    -- it opens in insert mode, where enter is just a newline
+    footer = " <Esc><CR> to save ",
+    footer_pos = "right",
   })
   vim.wo[win].wrap = true
   vim.wo[win].linebreak = true
