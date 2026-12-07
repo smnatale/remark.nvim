@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.3.1](https://github.com/smnatale/remark.nvim/compare/v1.3.0...v1.3.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* stopped reporting a created github review as a failed export ([#43](https://github.com/smnatale/remark.nvim/issues/43)) ([7c39038](https://github.com/smnatale/remark.nvim/commit/7c390381118ac97feb0a6c3e15e28342e356631e))
+* turned remarks on deleted lines into file remarks ([#45](https://github.com/smnatale/remark.nvim/issues/45)) ([16f8a6d](https://github.com/smnatale/remark.nvim/commit/16f8a6db0931aa8704ce14ae07ecde4ffcd66e60))
+
 ## [1.3.0](https://github.com/smnatale/remark.nvim/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 
