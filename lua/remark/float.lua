@@ -30,11 +30,13 @@ local function new_buf(opts)
   })
 
   vim.keymap.set("n", "<CR>", "<cmd>wq<cr>", { buffer = buf, desc = "save and close" })
-  vim.keymap.set("n", "q", "<cmd>q<cr>", { buffer = buf, desc = "close, keeping unsaved text" })
+  for _, key in ipairs({ "q", "<Esc>" }) do
+    vim.keymap.set("n", key, "<cmd>q<cr>", { buffer = buf, desc = "close, keeping unsaved text" })
+  end
   return buf
 end
 
--- a centred markdown float for writing text. :w and <CR> save, q closes and keeps unsaved
+-- a centred markdown float for writing text. :w and <CR> save, q or <Esc> close and keep unsaved
 -- text as a draft that opening the same name again resumes, :q! throws it away. on_save
 -- only gets non-blank text and runs again on later writes.
 -- opts: title, name (buffer name), text (prefill), on_save

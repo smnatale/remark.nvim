@@ -57,7 +57,7 @@ test("the float is markdown and :w saves without closing it", function()
   eq(h.float_open(), false)
 end)
 
-test("enter saves and closes, q keeps unsaved text as a draft to resume", function()
+test("enter saves and closes, q and esc keep unsaved text as a draft to resume", function()
   h.reset()
   h.edit("a.lua", { "1", "2", "3" })
   vim.cmd("2RemarkComment")
@@ -68,6 +68,13 @@ test("enter saves and closes, q keeps unsaved text as a draft to resume", functi
 
   vim.cmd("2RemarkComment")
   eq(h.buf_lines(), { "half written" })
+  h.type("half written\nmore")
+  vim.cmd('execute "normal \\<Esc>"')
+  eq(h.float_open(), false)
+  eq(texts(), {})
+
+  vim.cmd("2RemarkComment")
+  eq(h.buf_lines(), { "half written", "more" })
   h.type("half written\nnow done")
   vim.cmd('execute "normal \\<CR>"')
   eq(h.float_open(), false)
