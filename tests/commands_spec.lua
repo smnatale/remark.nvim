@@ -98,6 +98,33 @@ test("done copies the review and opens nothing", function()
   eq(#texts(), 1)
 end)
 
+test("done turns a remark whose lines were deleted into a file remark", function()
+  h.reset()
+  h.answer("about two")
+  h.edit("lua/cart.lua", { "1", "2", "3", "4", "5", "6" })
+  vim.cmd("2RemarkComment")
+  vim.cmd("normal! 2Gdd")
+  vim.cmd("RemarkDone")
+  eq(vim.list_slice(h.clipboard, 4), {
+    "File: lua/cart.lua",
+    "",
+    "File-level comment:",
+    "Line 2 was deleted.",
+    "about two",
+    "",
+  })
+end)
+
+test("a remark whose lines were deleted isn't under the cursor or reused", function()
+  h.reset()
+  h.answer("first", "second")
+  h.edit("lua/cart.lua", { "1", "2", "3" })
+  vim.cmd("2RemarkComment")
+  vim.cmd("normal! 2Gdd")
+  vim.cmd("2RemarkComment")
+  eq(#require("remark.session").all(), 2)
+end)
+
 test("view opens a scratch buffer and leaves the source alone", function()
   h.reset()
   h.answer("hmm")

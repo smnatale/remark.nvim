@@ -19,7 +19,9 @@ comments on lines, ranges or whole files, then copy them as a single
 document to paste into an AI assistant.
 
 Comments live in memory for the current Neovim instance. Source files are
-never modified. Line numbers follow your edits via extmarks.
+never modified. Line numbers follow your edits via extmarks. If you delete
+the lines a comment is on, it's exported as a file-level comment that notes
+which lines were deleted. Undo brings the lines back.
 
 Requires Neovim >= 0.12. No dependencies, the GitHub exporter needs `gh`.
 
