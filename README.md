@@ -71,6 +71,15 @@ vim.keymap.set("n", "<leader>rf", "<cmd>RemarkComment!<cr>")
 vim.keymap.set("n", "<leader>rd", "<cmd>RemarkDone<cr>")
 ```
 
+Comments open in a markdown float under the lines you're commenting on, so code blocks and longer notes are easy to write.
+
+| Key | |
+| --- | --- |
+| `<Esc><CR>` | Save and close |
+| `:w` | Save and keep writing |
+| `q` / `<Esc>` | Close. Unsaved text is kept as a draft, comment on the same lines again to pick it up |
+| `:q!` | Close and throw away unsaved text |
+
 > [!WARNING]
 > Comment in the real file, not the diff view itself (zdiff's multi-buffer, diffview's old side, fugitive blobs etc). Those lines don't map to real file lines, so remark refuses and asks you to jump to the source line first.
 
