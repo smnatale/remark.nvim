@@ -52,6 +52,13 @@ vim.notify = function(msg, level)
   table.insert(M.notes, { msg = msg, level = level })
 end
 
+-- answers vim.fn.confirm w/ M.confirm_choice and counts how often it asked
+M.confirm_choice, M.confirmed = 2, 0
+vim.fn.confirm = function()
+  M.confirmed = M.confirmed + 1
+  return M.confirm_choice
+end
+
 -- queues answers for remark floats, nil means cancelled
 local answers, answered = {}, 0
 function M.answer(...)
@@ -59,29 +66,23 @@ function M.answer(...)
 end
 
 function M.float_open()
-  return vim.api.nvim_buf_get_name(0):match("^remark://") ~= nil
+  return vim.api.nvim_win_get_config(0).relative ~= ""
 end
 
-local function title()
-  return table.concat(vim.tbl_map(function(chunk)
-    return chunk[1]
-  end, vim.api.nvim_win_get_config(0).title))
+-- replaces the float's text, out of the insert mode it opens in
+function M.type(text)
+  vim.cmd.stopinsert()
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(text, "\n", { plain = true }))
 end
 
 -- answers the open float like a user: types the next answer and :wq, or :q! when it's nil
 function M.answer_float()
-  vim.cmd.stopinsert()
-  local lines = M.buf_lines()
-  M.last_input = {
-    title = title(),
-    default = (#lines > 1 or lines[1] ~= "") and table.concat(lines, "\n") or nil,
-  }
   answered = answered + 1
   local text = answers[answered]
   if text == nil then
     return vim.cmd("q!")
   end
-  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(text, "\n", { plain = true }))
+  M.type(text)
   vim.cmd("wq")
   -- blank text isn't saved, so the float is still open
   if M.float_open() then
@@ -115,8 +116,9 @@ function M.reset()
     end
   end
   M.notes = {}
-  M.last_select, M.last_input = nil, nil
+  M.last_select, M.last_float = nil, nil
   answers, answered = {}, 0
+  M.confirm_choice, M.confirmed = 2, 0
   M.clipboard = {}
   -- keeps files remark writes to stdpath("cache") out of the real one
   vim.env.XDG_CACHE_HOME = vim.fn.tempname()
@@ -125,6 +127,13 @@ function M.reset()
   vim.cmd.cd(dir)
   vim.g.loaded_remark = nil
   vim.cmd.runtime("plugin/remark.lua")
+  -- records what each float opened w/ (title, text)
+  local float = require("remark.float")
+  local open = float.open
+  float.open = function(opts)
+    M.last_float = opts
+    open(opts)
+  end
 end
 
 function M.write(path, lines)

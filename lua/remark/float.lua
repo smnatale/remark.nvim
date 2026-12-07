@@ -34,9 +34,12 @@ function M.open(opts)
   vim.api.nvim_create_autocmd("BufWriteCmd", {
     buffer = buf,
     callback = function()
+      if not vim.bo[buf].modified then
+        return
+      end
       local text = vim.trim(table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n"))
       if text == "" then
-        return vim.notify("remark: nothing to save, it's empty", vim.log.levels.WARN)
+        return require("remark.ui").notify("nothing to save, it's empty", vim.log.levels.WARN)
       end
       opts.on_save(text)
       vim.bo[buf].modified = false
@@ -45,10 +48,9 @@ function M.open(opts)
 
   vim.keymap.set("n", "<CR>", "<cmd>wq<cr>", { buffer = buf, desc = "save and close" })
   vim.keymap.set("n", "q", function()
-    if vim.bo[buf].modified then
-      if vim.fn.confirm("Discard unsaved text?", "&Discard\n&Keep editing", 2) ~= 1 then
-        return
-      end
+    local discard = "&Discard\n&Keep editing"
+    if vim.bo[buf].modified and vim.fn.confirm("Discard unsaved text?", discard, 2) ~= 1 then
+      return
     end
     vim.cmd("q!")
   end, { buffer = buf, desc = "close" })

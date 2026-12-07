@@ -28,9 +28,13 @@ local function ask(loc, default, save)
   })
 end
 
+local function update(c, text)
+  locations.draw(session.update(c.id, text))
+end
+
 local function edit_text(c)
   ask(c, c.text, function(text)
-    locations.draw(session.update(c.id, text))
+    update(c, text)
   end)
 end
 
@@ -68,7 +72,7 @@ function M.comment(opts)
   local created
   ask(loc, nil, function(text)
     if created then
-      return locations.draw(session.update(created.id, text))
+      return update(created, text)
     end
     local _, started = session.ensure()
     if started then
