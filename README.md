@@ -2,7 +2,7 @@
 
 Leave comments on code while you review it, then hand them all to your AI assistant or GitHub in one go.
 
-<img width="960" height="607" alt="Screen Recording 2026-12-07 at 22 07 39" src="https://github.com/user-attachments/assets/bfc0c69e-ee12-41d4-be5d-8db1dd62b32d" />
+<img width="960" height="607" alt="Screen Recording 2026-12-07 at 22 15 58" src="https://github.com/user-attachments/assets/9fc76fce-a67d-40bd-9b18-b8be503a687d" />
 
 ## Features
 
@@ -18,7 +18,7 @@ Leave comments on code while you review it, then hand them all to your AI assist
 - Optional: [GitHub CLI](https://cli.github.com) for `:RemarkExport github`
 
 Works well with:
-
+- [diffbandit.nvim](https://github.com/CoreyKaylor/diffbandit.nvim) - Jetbrains style diffs, nice UI
 - [zdiff.nvim](https://github.com/martindur/zdiff.nvim) - every changed file in one buffer, like Zed's multi-buffer diff. `<CR>` jumps to the source line to comment on
 - [codediff.nvim](https://github.com/esmuellert/codediff.nvim) - VSCode style side by side diffs
 - [diffview.nvim](https://github.com/sindrets/diffview.nvim) - cycle through diffs for any git rev
