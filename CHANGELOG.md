@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/smnatale/remark.nvim/compare/v1.3.1...v1.4.0) (2026-12-07)
+
+
+### Features
+
+* wrote remarks in a markdown float ([#46](https://github.com/smnatale/remark.nvim/issues/46)) ([a80d677](https://github.com/smnatale/remark.nvim/commit/a80d677e47927839102cb9173187a9cd034a61db))
+
 ## [1.3.1](https://github.com/smnatale/remark.nvim/compare/v1.3.0...v1.3.1) (2026-12-07)
 
 
