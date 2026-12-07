@@ -47,7 +47,7 @@ end
 -- short drops the directories, for prompts where the full path gets long
 function M.label(comment, short)
   local path = short and vim.fn.fnamemodify(comment.path, ":t") or M.display(comment.path)
-  if not comment.start_line then
+  if not comment.start_line or comment.lines_deleted then
     return path
   end
   if comment.start_line == comment.end_line then
@@ -88,7 +88,7 @@ end
 -- the tracking mark ends at the start of the line after the range, so deleting the
 -- range's last line pulls the end up instead of onto the next line
 function M.attach(comment, bufnr)
-  if not comment.start_line or not loaded(bufnr) then
+  if not comment.start_line or comment.lines_deleted or not loaded(bufnr) then
     return
   end
   if comment.end_line > vim.api.nvim_buf_line_count(bufnr) then
@@ -114,7 +114,8 @@ function M.detach(comment)
   forget(comment)
 end
 
--- pulls current line numbers from the extmark, keeps the last known ones if it's gone
+-- pulls current line numbers from the extmark, keeps the last known ones if it's gone.
+-- lines_deleted is set while the range is deleted, undo can bring the lines back
 -- returns true when they were updated
 function M.refresh(comment)
   if not (comment.mark and loaded(comment.bufnr)) then
@@ -122,7 +123,11 @@ function M.refresh(comment)
   end
   local pos =
     vim.api.nvim_buf_get_extmark_by_id(comment.bufnr, M.ns, comment.mark, { details = true })
-  if not pos[1] or pos[3].invalid then
+  if not pos[1] then
+    return false
+  end
+  comment.lines_deleted = pos[3].invalid or nil
+  if comment.lines_deleted then
     return false
   end
   comment.start_line = pos[1] + 1

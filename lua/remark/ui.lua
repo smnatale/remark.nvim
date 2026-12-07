@@ -37,7 +37,12 @@ end
 -- a remark on exactly these lines (or the file), only overlapping ones don't count
 local function same_location(loc)
   for _, c in ipairs(M.comments()) do
-    if c.path == loc.path and c.start_line == loc.start_line and c.end_line == loc.end_line then
+    if
+      c.path == loc.path
+      and c.start_line == loc.start_line
+      and c.end_line == loc.end_line
+      and not c.lines_deleted
+    then
       return c
     end
   end
@@ -118,18 +123,27 @@ function M.comments()
   return comments
 end
 
+-- the lines a remark was on are gone, so it's exported as a file remark w/ this note
+local function deleted_note(c)
+  if c.start_line == c.end_line then
+    return string.format("Line %d was deleted.", c.start_line)
+  end
+  return string.format("Lines %d-%d were deleted.", c.start_line, c.end_line)
+end
+
 -- plain copy of the session for exporters, w/o bufnr/mark internals
 function M.review()
   local s = session.current()
   local comments = {}
   for _, c in ipairs(M.comments()) do
+    local deleted = c.lines_deleted
     table.insert(comments, {
       id = c.id,
       path = locations.display(c.path),
-      start_line = c.start_line,
-      end_line = c.end_line,
-      text = c.text,
-      code = locations.read_lines(c),
+      start_line = not deleted and c.start_line or nil,
+      end_line = not deleted and c.end_line or nil,
+      text = deleted and (deleted_note(c) .. "\n" .. c.text) or c.text,
+      code = not deleted and locations.read_lines(c) or nil,
       created_at = c.created_at,
     })
   end
@@ -144,7 +158,11 @@ local function at_cursor(comments)
   local path = locations.path(0)
   local line = vim.fn.line(".")
   return vim.tbl_filter(function(c)
-    return c.path == path and c.start_line ~= nil and c.start_line <= line and line <= c.end_line
+    return c.path == path
+      and c.start_line ~= nil
+      and not c.lines_deleted
+      and c.start_line <= line
+      and line <= c.end_line
   end, comments)
 end
 
@@ -176,7 +194,7 @@ function M.jump(c)
   else
     vim.cmd.edit(vim.fn.fnameescape(locations.display(c.path)))
   end
-  if c.start_line then
+  if c.start_line and not c.lines_deleted then
     local line = math.min(c.start_line, vim.api.nvim_buf_line_count(0))
     vim.api.nvim_win_set_cursor(0, { line, 0 })
   end
