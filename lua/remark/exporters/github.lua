@@ -76,8 +76,8 @@ local function resume(co, ...)
   end
 end
 
--- swapped out in tests, returns stdout or nil + error. Inside a coroutine it
--- yields until the command exits instead of blocking
+-- swapped out in tests, returns stdout or nil + error + stdout. Inside a
+-- coroutine it yields until the command exits instead of blocking
 function M.run(cmd, stdin)
   local co, main = coroutine.running()
   local async = co and not main
@@ -95,7 +95,7 @@ function M.run(cmd, stdin)
   local res = async and coroutine.yield() or proc:wait()
   if res.code ~= 0 then
     local err = vim.trim(res.stderr or "")
-    return nil, err ~= "" and err or ("exited w/ " .. res.code)
+    return nil, err ~= "" and err or ("exited w/ " .. res.code), res.stdout
   end
   return res.stdout
 end
@@ -248,11 +248,11 @@ local function check_drift(pr, root, plan)
   return warnings
 end
 
-local function counts(plan)
+local function counts(plan, failed_files)
   return string.format(
     "%d inline, %d file, %d in the body",
     #plan.threads,
-    #plan.files,
+    #plan.files - (failed_files or 0),
     #plan.folded
   )
 end
@@ -295,12 +295,37 @@ end
 local function create(pr, plan, request)
   local ui = require("remark.ui")
   ui.notify(string.format("creating pending review for #%d...", pr.number))
-  local out = gh({ "api", "graphql", "--input", "-" }, vim.json.encode(request))
-  local ok, res = pcall(vim.json.decode, out)
+  local out, gh_err, stdout =
+    M.run({ "gh", "api", "graphql", "--input", "-" }, vim.json.encode(request))
+  -- gh exits 1 on any graphql error, but the mutations before the failing one
+  -- still happened, so a file comment can fail after the review exists
+  local ok, res = pcall(vim.json.decode, out or stdout or "", { luanil = { object = true } })
   local url = ok and vim.tbl_get(res, "data", "review", "pullRequestReview", "url")
+  if not out and not url then
+    error(gh_err, 0)
+  end
+  local failures, failed_files = {}, 0
+  for _, e in ipairs(not out and res.errors or {}) do
+    local i = tonumber(type(e.path) == "table" and tostring(e.path[1]):match("^file(%d+)$"))
+    local f = i and plan.files[i]
+    failed_files = failed_files + (f and 1 or 0)
+    table.insert(
+      failures,
+      f and string.format("couldn't add the file comment on %s: %s", f.path, e.message)
+        or tostring(e.message)
+    )
+  end
   ui.notify(
-    string.format("created pending review for #%d (%s): %s", pr.number, counts(plan), url or pr.url)
+    string.format(
+      "created pending review for #%d (%s): %s",
+      pr.number,
+      counts(plan, failed_files),
+      url or pr.url
+    )
   )
+  for _, f in ipairs(failures) do
+    ui.notify(f, vim.log.levels.WARN)
+  end
   if require("remark.config").options.github.open then
     -- the files tab is where the pending comments show and the review gets submitted
     local _, err = vim.ui.open(pr.url .. "/files")
