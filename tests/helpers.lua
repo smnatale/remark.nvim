@@ -52,14 +52,48 @@ vim.notify = function(msg, level)
   table.insert(M.notes, { msg = msg, level = level })
 end
 
--- answers vim.ui.input prompts in order, nil means cancelled
+-- queues answers for remark floats, nil means cancelled
+local answers, answered = {}, 0
 function M.answer(...)
-  local answers = vim.F.pack_len(...)
-  local i = 0
-  vim.ui.input = function(opts, cb)
-    i = i + 1
-    M.last_input = opts
-    cb(answers[i])
+  answers, answered = vim.F.pack_len(...), 0
+end
+
+function M.float_open()
+  return vim.api.nvim_buf_get_name(0):match("^remark://") ~= nil
+end
+
+local function title()
+  return table.concat(vim.tbl_map(function(chunk)
+    return chunk[1]
+  end, vim.api.nvim_win_get_config(0).title))
+end
+
+-- answers the open float like a user: types the next answer and :wq, or :q! when it's nil
+function M.answer_float()
+  vim.cmd.stopinsert()
+  local lines = M.buf_lines()
+  M.last_input = {
+    title = title(),
+    default = (#lines > 1 or lines[1] ~= "") and table.concat(lines, "\n") or nil,
+  }
+  answered = answered + 1
+  local text = answers[answered]
+  if text == nil then
+    return vim.cmd("q!")
+  end
+  vim.api.nvim_buf_set_lines(0, 0, -1, false, vim.split(text, "\n", { plain = true }))
+  vim.cmd("wq")
+  -- blank text isn't saved, so the float is still open
+  if M.float_open() then
+    vim.cmd("q!")
+  end
+end
+
+-- runs a command and answers the float it opens
+function M.cmd(command)
+  vim.cmd(command)
+  if M.float_open() then
+    M.answer_float()
   end
 end
 
@@ -82,6 +116,7 @@ function M.reset()
   end
   M.notes = {}
   M.last_select, M.last_input = nil, nil
+  answers, answered = {}, 0
   M.clipboard = {}
   -- keeps files remark writes to stdpath("cache") out of the real one
   vim.env.XDG_CACHE_HOME = vim.fn.tempname()

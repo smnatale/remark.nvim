@@ -18,14 +18,14 @@ function M.copy(text)
   return false
 end
 
--- cb only gets non-blank text
-local function ask(loc, default, cb)
-  local prompt = "Remark (" .. locations.label(loc, true) .. "): "
-  vim.ui.input({ prompt = prompt, default = default }, function(text)
-    if text and vim.trim(text) ~= "" then
-      cb(text)
-    end
-  end)
+local function ask(loc, default, save)
+  local label = locations.label(loc, true)
+  require("remark.float").open({
+    title = "Remark " .. label,
+    name = "remark://" .. label,
+    text = default,
+    on_save = save,
+  })
 end
 
 local function edit_text(c)
@@ -65,13 +65,18 @@ function M.comment(opts)
     return edit_text(existing)
   end
 
+  local created
   ask(loc, nil, function(text)
+    if created then
+      return locations.draw(session.update(created.id, text))
+    end
     local _, started = session.ensure()
     if started then
       notify("started a new review")
     end
     loc.text = text
-    locations.attach(session.add(loc), bufnr)
+    created = session.add(loc)
+    locations.attach(created, bufnr)
   end)
 end
 
