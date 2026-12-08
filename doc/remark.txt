@@ -78,6 +78,13 @@ COMMANDS                                                     *remark-commands*
 :RemarkComments                                              *:RemarkComments*
     Pick a comment and jump to it.
 
+:RemarkNext                                                      *:RemarkNext*
+:RemarkPrev                                                      *:RemarkPrev*
+    Jump to the next or previous remark by file path and line. File-level
+    remarks sort before line remarks in the same file. Navigation wraps at
+    the first and last remark. The API equivalents are
+    `require("remark").next_remark()` and `prev_remark()`.
+
 :RemarkEdit                                                      *:RemarkEdit*
     Edit the comment under the cursor, or pick one.
 
