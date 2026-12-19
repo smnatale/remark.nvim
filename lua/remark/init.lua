@@ -4,8 +4,9 @@ function M.setup(opts)
   require("remark.config").setup(opts)
 end
 
-function M.start()
-  require("remark.ui").start()
+-- opts: { force = true } starts without asking
+function M.start(opts)
+  require("remark.ui").start(opts)
 end
 
 -- opts: { force = true } clears without asking
